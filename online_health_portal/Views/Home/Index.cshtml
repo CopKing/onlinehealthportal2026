@@ -1,0 +1,133 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<style>
+    /* Hero Section Styling */
+    .hero-section {
+        background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://images.unsplash.com/photo-1576091160550-2173dba999ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80');
+        background-size: cover;
+        background-position: center;
+        height: 500px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+        border-radius: 0 0 25px 25px;
+    }
+
+    .feature-card {
+        transition: transform 0.3s ease;
+        border: none;
+        border-radius: 15px;
+    }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+    .icon-box {
+        width: 60px;
+        height: 60px;
+        background-color: #e3f2fd;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        color: #0d6efd;
+        font-size: 24px;
+    }
+</style>
+
+<!-- Hero Section -->
+<div class="hero-section mb-5">
+    <div class="container">
+        <h1 class="display-3 fw-bold">Your Health, Our Priority</h1>
+        <p class="lead fs-4 mb-4">Connect with top doctors instantly. Secure, private, and easy online consultations.</p>
+        <a class="btn btn-light btn-lg me-2" asp-controller="Doctors" asp-action="Index">
+            <i class="fas fa-user-md me-2"></i>Find a Doctor
+        </a>
+        <a class="btn btn-outline-light btn-lg" href="#">
+            <i class="fas fa-calendar-check me-2"></i>Book Appointment
+        </a>
+    </div>
+</div>
+
+<!-- Services/Features Section -->
+<div class="container mb-5">
+    <h2 class="text-center mb-5 fw-bold text-secondary">Why Choose HealthConnect?</h2>
+    <div class="row g-4">
+        <!-- Feature 1 -->
+        <div class="col-md-4">
+            <div class="card feature-card text-center p-4 h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-box">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">Virtual Consultations</h5>
+                    <p class="card-text text-muted">Video call with certified doctors from the comfort of your home. No travel, no waiting rooms.</p>
+                </div>
+            </div>
+        </div>
+        <!-- Feature 2 -->
+        <div class="col-md-4">
+            <div class="card feature-card text-center p-4 h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-box">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">Secure Health Records</h5>
+                    <p class="card-text text-muted">Store your medical history, prescriptions, and reports securely in one place.</p>
+                </div>
+            </div>
+        </div>
+        <!-- Feature 3 -->
+        <div class="col-md-4">
+            <div class="card feature-card text-center p-4 h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-box">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">AI Diagnostics</h5>
+                    <p class="card-text text-muted">Get preliminary insights on your symptoms using our advanced AI technology.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How it Works Section -->
+<div class="container mb-5">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <img src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="img-fluid rounded shadow" alt="Doctor Consulting">
+        </div>
+        <div class="col-md-6 p-4">
+            <h2 class="fw-bold mb-4">How It Works</h2>
+            <div class="d-flex mb-3">
+                <div class="me-3 text-primary fs-4"><i class="fas fa-search"></i></div>
+                <div>
+                    <h5>1. Search for a Specialist</h5>
+                    <p class="text-muted">Browse through our network of qualified doctors by specialty or location.</p>
+                </div>
+            </div>
+            <div class="d-flex mb-3">
+                <div class="me-3 text-primary fs-4"><i class="fas fa-calendar-alt"></i></div>
+                <div>
+                    <h5>2. Book an Appointment</h5>
+                    <p class="text-muted">Select a time slot that suits you. Immediate slots available.</p>
+                </div>
+            </div>
+            <div class="d-flex">
+                <div class="me-3 text-primary fs-4"><i class="fas fa-comments"></i></div>
+                <div>
+                    <h5>3. Consult Online</h5>
+                    <p class="text-muted">Connect via secure video call, chat, or audio. Get your prescription instantly.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
