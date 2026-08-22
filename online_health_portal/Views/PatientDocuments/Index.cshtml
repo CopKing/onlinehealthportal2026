@@ -1,0 +1,53 @@
+﻿@model IEnumerable<online_health_portal.Models.PatientDocument>
+
+@{
+    ViewData["Title"] = "Medical Records";
+    // Check if a Doctor is viewing this page
+    bool isDoctor = ViewBag.IsDoctor ?? false;
+    string headerTitle = isDoctor ? $"Medical Records - {ViewBag.PatientName}" : "My Medical Records";
+}
+
+<div class="container mt-4">
+    <h2>@headerTitle</h2>
+    
+    <!-- Only show Upload button if it's the Patient viewing -->
+    @if (!isDoctor)
+    {
+        <p>
+            <a asp-action="Upload" class="btn btn-primary"><i class="fas fa-plus"></i> Upload New Record</a>
+        </p>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>File Name</th>
+                    <th>Uploaded Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@Html.DisplayFor(modelItem => item.FileName)</td>
+                        <td>@Html.DisplayFor(modelItem => item.UploadedAt)</td>
+                        <td>
+                            <a href="@Url.Content(item.FilePath)" target="_blank" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            <!-- Only show Delete button if it's the Patient -->
+                            @if (!isDoctor)
+                            {
+                                <a asp-action="Delete" asp-route-id="@item.DocumentId" class="btn btn-sm btn-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

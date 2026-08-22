@@ -1,0 +1,79 @@
+﻿@model online_health_portal.Models.Prescription
+@{
+    var appointment = ViewBag.Appointment as online_health_portal.Models.Appointment;
+    ViewData["Title"] = "Write Prescription";
+}
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">New Prescription</h5>
+            <small class="text-muted">Patient: <strong>@appointment.Patient?.FirstName @appointment.Patient?.LastName</strong></small>
+        </div>
+        <div class="card-body">
+            <form asp-action="Create">
+                <input type="hidden" name="AppointmentId" value="@appointment.AppointmentId" />
+
+                <div class="mb-3">
+                    <label class="form-label">Doctor's Notes / Advice</label>
+                    <textarea name="Notes" class="form-control" rows="3" placeholder="General instructions for the patient..."></textarea>
+                </div>
+
+                <h6 class="mt-4 mb-3">Medicines</h6>
+                <table class="table table-bordered" id="medicineTable">
+                    <thead>
+                        <tr>
+                            <th>Medicine Name</th>
+                            <th>Dosage</th>
+                            <th>Frequency</th>
+                            <th>Duration</th>
+                            <th style="width: 50px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><input type="text" name="MedicineName[]" class="form-control" required /></td>
+                            <td><input type="text" name="Dosage[]" class="form-control" placeholder="e.g. 500mg" required /></td>
+                            <td><input type="text" name="Frequency[]" class="form-control" placeholder="e.g. 3 times daily" /></td>
+                            <td><input type="text" name="Duration[]" class="form-control" placeholder="e.g. 5 days" /></td>
+                            <td><button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(this)">X</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <button type="button" class="btn btn-secondary btn-sm mb-4" onclick="addRow()">
+                    <i class="fas fa-plus"></i> Add Medicine
+                </button>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Save Prescription & Complete Appointment</button>
+                    <a asp-controller="DoctorDashboard" asp-action="Index" class="btn btn-link">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function addRow() {
+            var tbody = document.querySelector('#medicineTable tbody');
+            var row = tbody.insertRow();
+            row.innerHTML = `
+                <td><input type="text" name="MedicineName[]" class="form-control" required /></td>
+                <td><input type="text" name="Dosage[]" class="form-control" required /></td>
+                <td><input type="text" name="Frequency[]" class="form-control" /></td>
+                <td><input type="text" name="Duration[]" class="form-control" /></td>
+                <td><button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(this)">X</button></td>
+            `;
+        }
+
+        function removeRow(btn) {
+            var row = btn.parentNode.parentNode;
+            // Ensure at least one row remains or allow emptying if needed
+            if (document.querySelectorAll('#medicineTable tbody tr').length > 1) {
+                row.parentNode.removeChild(row);
+            }
+        }
+    </script>
+}

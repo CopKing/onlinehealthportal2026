@@ -1,51 +1,37 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
 
-namespace online_health_portal.Models;
-
-[Table("users")]
-[Index("Email", Name = "UQ__users__AB6E61641C0A2A1E", IsUnique = true)]
-public partial class User
+namespace online_health_portal.Models
 {
-    [Key]
-    [Column("user_id")]
-    public int UserId { get; set; }
+    public partial class User
+    {
+        public User()
+        {
+            // Initialize lists to prevent null errors
+            ChatMessages = new HashSet<ChatMessage>();
+            Notifications = new HashSet<Notification>();
+        }
 
-    [Column("email")]
-    [StringLength(100)]
-    [Unicode(false)]
-    public string Email { get; set; } = null!;
+        public int UserId { get; set; }
+        public string Email { get; set; } = null!;
+        public string PasswordHash { get; set; } = null!;
+        public string Role { get; set; } = null!;
+        public DateTime? CreatedAt { get; set; }
+        public string? Status { get; set; }
 
-    [Column("password_hash")]
-    [StringLength(255)]
-    [Unicode(false)]
-    public string PasswordHash { get; set; } = null!;
+        // New Fields added for Registration
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? Phone { get; set; }
+        public string? Gender { get; set; }
+        public DateTime? Dob { get; set; }
 
-    [Column("role")]
-    [StringLength(20)]
-    [Unicode(false)]
-    public string Role { get; set; } = null!;
+        // Navigation Properties (Links to other tables)
+        public virtual Doctor? Doctor { get; set; }
+        public virtual Patient? Patient { get; set; }
 
-    [Column("created_at", TypeName = "datetime")]
-    public DateTime? CreatedAt { get; set; }
-
-    [Column("status")]
-    [StringLength(20)]
-    [Unicode(false)]
-    public string? Status { get; set; }
-
-    [InverseProperty("Sender")]
-    public virtual ICollection<ChatMessage> ChatMessages { get; set; } = new List<ChatMessage>();
-
-    [InverseProperty("User")]
-    public virtual Doctor? Doctor { get; set; }
-
-    [InverseProperty("User")]
-    public virtual ICollection<Notification> Notifications { get; set; } = new List<Notification>();
-
-    [InverseProperty("User")]
-    public virtual Patient? Patient { get; set; }
+        // These were missing and causing the error:
+        public virtual ICollection<ChatMessage> ChatMessages { get; set; }
+        public virtual ICollection<Notification> Notifications { get; set; }
+    }
 }

@@ -1,0 +1,60 @@
+﻿@{
+    ViewData["Title"] = "Thank you";
+    var doctor = TempData["RatedDoctor"] as string;
+    var stars = TempData["RatedStars"] as int?;
+    var doctorId = TempData["RatedDoctorId"] as int?;
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<div class="hc-wrap hc-form-wrap" style="padding-top:60px">
+    <div class="hc-panel">
+        <div class="hc-panel-b">
+            <div class="hc-auth-done">
+                <div class="ico"><i class="fas fa-check"></i></div>
+                <h2>Thanks for the feedback</h2>
+
+                @if (stars.HasValue)
+                {
+                    <div class="hc-star-out" aria-label="@stars of 5 stars">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            if (i <= stars.Value)
+                            {
+                                <i class="fas fa-star on"></i>
+                            }
+                            else
+                            {
+                                <i class="far fa-star"></i>
+                            }
+                        }
+                    </div>
+                }
+
+                <p>
+                    @if (!string.IsNullOrWhiteSpace(doctor))
+                    {
+                        <text>Your review of @doctor is live on their profile, and their overall rating has been updated.</text>
+                    }
+                    else
+                    {
+                        <text>Your review is live and the doctor's overall rating has been updated.</text>
+                    }
+                </p>
+
+                <div class="hc-next-steps" style="justify-content:center">
+                    @if (doctorId.HasValue)
+                    {
+                        <a asp-controller="Doctors" asp-action="Details" asp-route-id="@doctorId.Value"
+                           class="hc-btn hc-btn-accent">
+                            See the profile <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        </a>
+                    }
+                    <a asp-controller="Appointments" asp-action="Index" class="hc-btn hc-btn-line">
+                        Back to appointments
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,147 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create account - HealthConnect</title>
+
+    <link rel="stylesheet" href="~/css/hc-design.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;450;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script>
+            (function() {
+                var saved = localStorage.getItem('theme');
+                var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (saved === 'dark' || (!saved && prefersDark)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            })();
+    </script>
+</head>
+<body>
+    <div class="hc-auth">
+        <div class="hc-auth-card">
+
+            @if (ViewBag.Success != null)
+            {
+                <a asp-controller="Home" asp-action="Index" class="hc-auth-brand">
+                    <span class="hc-auth-mark"><i class="fas fa-heartbeat"></i></span> HealthConnect
+                </a>
+
+                <div class="hc-auth-done">
+                    <div class="ico"><i class="fas fa-check"></i></div>
+                    <h2>Account created</h2>
+                    <p>@ViewBag.Success</p>
+                    <a asp-action="Login" class="hc-btn hc-btn-accent hc-btn-lg">
+                        Go to sign in <i class="fas fa-arrow-right hc-ico-sm"></i>
+                    </a>
+                </div>
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Index" class="hc-auth-brand">
+                    <span class="hc-auth-mark"><i class="fas fa-heartbeat"></i></span> HealthConnect
+                </a>
+
+                <h1>Create your account</h1>
+                <p class="lede">An administrator reviews every account before it's activated.</p>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="hc-alert bad">
+                        <i class="fas fa-circle-exclamation"></i>
+                        <span>@ViewBag.Error</span>
+                    </div>
+                }
+
+                <form method="post">
+
+                    <div class="hc-field-row">
+                        <div class="hc-field">
+                            <label class="hc-label" for="firstName">First name</label>
+                            <input type="text" id="firstName" name="firstName" class="hc-input" required />
+                        </div>
+                        <div class="hc-field">
+                            <label class="hc-label" for="lastName">Last name</label>
+                            <input type="text" id="lastName" name="lastName" class="hc-input" required />
+                        </div>
+                    </div>
+
+                    <div class="hc-field">
+                        <label class="hc-label" for="email">Email address</label>
+                        <input type="email" id="email" name="email" class="hc-input" autocomplete="email" required />
+                    </div>
+
+                    <div class="hc-field-row">
+                        <div class="hc-field">
+                            <label class="hc-label" for="gender">Gender</label>
+                            <select id="gender" name="gender" class="hc-select">
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                                <option value="Prefer not to say">Prefer not to say</option>
+                            </select>
+                        </div>
+                        <div class="hc-field">
+                            <label class="hc-label" for="role">I am a</label>
+                            <select id="role" name="role" class="hc-select">
+                                <option value="PATIENT">Patient</option>
+                                <option value="DOCTOR">Doctor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="hc-field-row">
+                        <div class="hc-field">
+                            <label class="hc-label" for="password">Password</label>
+                            <input type="password" id="password" name="password" class="hc-input"
+                                   autocomplete="new-password" required />
+                        </div>
+                        <div class="hc-field">
+                            <label class="hc-label" for="confirmPassword">Confirm password</label>
+                            <input type="password" id="confirmPassword" name="confirmPassword" class="hc-input"
+                                   autocomplete="new-password" required />
+                        </div>
+                    </div>
+
+                    <div class="hc-form-actions">
+                        <button type="submit" class="hc-btn hc-btn-accent hc-btn-lg">
+                            Create account <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="hc-auth-foot">
+                    <span>Already registered? <a asp-action="Login">Sign in</a></span>
+                    <a asp-controller="Home" asp-action="Index">
+                        <i class="fas fa-arrow-left hc-ico-sm"></i> Back to home
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <script>
+            (function() {
+                // Catch the mismatch before a round-trip to the server
+                var pw = document.getElementById('password');
+                var cpw = document.getElementById('confirmPassword');
+                if (!pw || !cpw) { return; }
+
+                function checkMatch() {
+                    cpw.setCustomValidity(pw.value !== cpw.value ? 'Passwords do not match.' : '');
+                }
+                pw.addEventListener('input', checkMatch);
+                cpw.addEventListener('input', checkMatch);
+                if (pw.form) { pw.form.addEventListener('submit', checkMatch); }
+            })();
+    </script>
+</body>
+</html>

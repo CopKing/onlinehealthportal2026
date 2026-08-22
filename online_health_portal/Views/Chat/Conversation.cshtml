@@ -1,0 +1,216 @@
+﻿@model online_health_portal.Models.Appointment
+
+@{
+    ViewData["Title"] = "Chat";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var currentUserId = Context.Session.GetInt32("UserId");
+    var userRole = Context.Session.GetString("UserRole");
+
+    string recipient;
+    string recipientSub;
+    if (userRole == "DOCTOR")
+    {
+        recipient = $"{Model.Patient?.FirstName} {Model.Patient?.LastName}".Trim();
+        recipientSub = "Patient";
+    }
+    else if (userRole == "ADMIN")
+    {
+        recipient = $"{Model.Patient?.FirstName} {Model.Patient?.LastName}".Trim();
+        recipientSub = $"with Dr. {Model.Doctor?.FirstName} {Model.Doctor?.LastName}".Trim();
+    }
+    else
+    {
+        recipient = $"Dr. {Model.Doctor?.FirstName} {Model.Doctor?.LastName}".Trim();
+        recipientSub = Model.Doctor?.Specialization ?? "Consultation";
+    }
+    if (string.IsNullOrWhiteSpace(recipient)) { recipient = "Unknown"; }
+
+    var nameParts = recipient.Replace("Dr. ", "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[1][0]}".ToUpper()
+        : (nameParts.Length == 1 ? nameParts[0].Substring(0, 1).ToUpper() : "?");
+
+    var messages = Model.ChatMessages?.OrderBy(m => m.Timestamp).ToList()
+                   ?? new List<online_health_portal.Models.ChatMessage>();
+
+    var status = string.IsNullOrWhiteSpace(Model.Status) ? "Scheduled" : Model.Status;
+    var statusTag = status == "Completed" ? "ok" : (status == "Cancelled" ? "bad" : "info");
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<div class="hc-wrap" style="padding-top:26px;padding-bottom:36px">
+
+    <a asp-action="Index" class="hc-back" style="margin-bottom:16px;display:inline-flex">
+        <i class="fas fa-arrow-left hc-ico-sm"></i> All messages
+    </a>
+
+    <div class="hc-chat-shell">
+
+        <!-- ═══════════ HEADER ═══════════ -->
+        <div class="hc-chat-head">
+            <span class="hc-conv-av">@initials</span>
+            <div>
+                <div class="hc-chat-who">@recipient</div>
+                <div class="hc-chat-sub">
+                    <span>@recipientSub</span>
+                    <span>&middot;</span>
+                    <span>@Model.AppointmentDate.ToString("dd MMM yyyy")</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.StartTime.ToString()))
+                    {
+                        <span>&middot;</span>
+                        <span>@Model.StartTime</span>
+                    }
+                </div>
+            </div>
+            <div class="hc-chat-head-end">
+                <span class="hc-tag @statusTag">@status</span>
+                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@Model.AppointmentId"
+                   class="hc-mini">Appointment</a>
+            </div>
+        </div>
+
+        <!-- ═══════════ MESSAGES ═══════════ -->
+        <div class="hc-chat-body" id="chatBody">
+            @if (messages.Count == 0)
+            {
+                <div class="hc-empty" style="border:0;background:transparent;padding:60px 20px">
+                    <div class="hc-empty-ico"><i class="fas fa-comment-dots"></i></div>
+                    <h3>No messages yet</h3>
+                    <p>Send the first message to start this consultation.</p>
+                </div>
+            }
+            else
+            {
+                DateTime? lastDay = null;
+                int? lastSender = null;
+                DateTime lastStamp = DateTime.MinValue;
+
+                for (int i = 0; i < messages.Count; i++)
+                {
+                    var msg = messages[i];
+                    var isMine = msg.SenderId == currentUserId;
+
+                    // ── Day divider ──
+                    if (lastDay == null || msg.Timestamp.Date != lastDay.Value.Date)
+                    {
+                        var d = msg.Timestamp.Date;
+                        var label = d == DateTime.Today ? "Today"
+                                  : d == DateTime.Today.AddDays(-1) ? "Yesterday"
+                                  : d.ToString("dd MMMM yyyy");
+
+                        <div class="hc-day"><span>@label</span></div>
+
+                        lastDay = msg.Timestamp;
+                        lastSender = null;   // always re-label the sender after a divider
+                    }
+
+                    // Consecutive messages from one person within 5 minutes read as one
+                    // block, so the avatar and name aren't repeated on every line.
+                    var grouped = lastSender == msg.SenderId
+                                  && (msg.Timestamp - lastStamp).TotalMinutes < 5;
+
+                    // Only the last message of a run carries a timestamp
+                    var nextIsSameRun = i + 1 < messages.Count
+                                        && messages[i + 1].SenderId == msg.SenderId
+                                        && (messages[i + 1].Timestamp - msg.Timestamp).TotalMinutes < 5
+                                        && messages[i + 1].Timestamp.Date == msg.Timestamp.Date;
+
+                    <div class="hc-msg @(isMine ? "me" : "") @(grouped ? "grouped" : "")">
+                        <div class="hc-bubble">
+                            @if (!isMine && !grouped)
+                            {
+                                <div class="sender">@(msg.Sender?.FirstName ?? "Them")</div>
+                            }
+                            <div class="text">@msg.MessageText</div>
+
+                            @if (!nextIsSameRun)
+                            {
+                                <div class="meta">
+                                    <span class="time">@msg.Timestamp.ToString("HH:mm")</span>
+                                    @if (isMine)
+                                    {
+                                        @if (msg.IsRead)
+                                        {
+                                            <i class="fas fa-check-double hc-tick read" title="Read"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-check hc-tick sent" title="Sent"></i>
+                                        }
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    lastSender = msg.SenderId;
+                    lastStamp = msg.Timestamp;
+                }
+            }
+        </div>
+
+        <!-- ═══════════ COMPOSER ═══════════ -->
+        <form asp-action="Send" method="post" class="hc-composer" id="sendForm">
+            <input type="hidden" name="appointmentId" value="@Model.AppointmentId" />
+            <textarea name="messageText" id="messageText" rows="1"
+                      placeholder="Write a message…" autocomplete="off" required></textarea>
+            <button type="submit" class="hc-send" id="sendBtn" aria-label="Send message" disabled>
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+
+    <p class="hc-chat-hint">Enter to send &middot; Shift + Enter for a new line</p>
+</div>
+
+@section Scripts {
+    <script>
+        (function() {
+            var body = document.getElementById('chatBody');
+            var box = document.getElementById('messageText');
+            var btn = document.getElementById('sendBtn');
+            var form = document.getElementById('sendForm');
+
+            // Jump to newest without animating the whole history past the user
+            if (body) {
+                var prev = body.style.scrollBehavior;
+                body.style.scrollBehavior = 'auto';
+                body.scrollTop = body.scrollHeight;
+                body.style.scrollBehavior = prev || 'smooth';
+            }
+
+            if (!box || !btn || !form) { return; }
+
+            function grow() {
+                box.style.height = 'auto';
+                box.style.height = Math.min(box.scrollHeight, 160) + 'px';
+            }
+
+            // Block sending whitespace — the server discards it anyway, so the
+            // button should never look like it will work
+            function sync() {
+                btn.disabled = box.value.trim().length === 0;
+            }
+
+            box.addEventListener('input', function() { grow(); sync(); });
+
+            box.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (box.value.trim().length) { form.requestSubmit(); }
+                }
+            });
+
+            form.addEventListener('submit', function(e) {
+                if (box.value.trim().length === 0) { e.preventDefault(); return; }
+                btn.disabled = true;   // guard against a double submit
+            });
+
+            grow();
+            sync();
+            box.focus();
+        })();
+    </script>
+}

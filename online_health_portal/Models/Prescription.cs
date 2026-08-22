@@ -10,22 +10,22 @@ namespace online_health_portal.Models;
 public partial class Prescription
 {
     [Key]
-    [Column("prescription_id")]
+    [Column("PrescriptionId")] // FIX: Database is PascalCase
     public int PrescriptionId { get; set; }
 
-    [Column("record_id")]
+    [Column("RecordId")] // FIX: Database is PascalCase
     public int? RecordId { get; set; }
 
-    [Column("patient_id")]
+    [Column("PatientId")] // FIX: Database is PascalCase
     public int? PatientId { get; set; }
 
-    [Column("doctor_id")]
+    [Column("DoctorId")] // FIX: Database is PascalCase
     public int? DoctorId { get; set; }
 
-    [Column("notes", TypeName = "text")]
+    [Column("notes", TypeName = "text")] // This one is lowercase in DB, correct
     public string? Notes { get; set; }
 
-    [Column("created_at", TypeName = "datetime")]
+    [Column("CreatedAt")] // FIX: Database is PascalCase
     public DateTime? CreatedAt { get; set; }
 
     [ForeignKey("DoctorId")]

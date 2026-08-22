@@ -1,96 +1,204 @@
 ﻿@model online_health_portal.Models.Doctor
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Doctor Profile";
+    var userRole = Context.Session.GetString("UserRole");
+    var isSignedIn = Context.Session.GetString("UserEmail") != null;
+
+    var reviews = Model.Reviews?.OrderByDescending(r => r.CreatedAt).ToList()
+                  ?? new List<online_health_portal.Models.Review>();
+
+    var f = string.IsNullOrWhiteSpace(Model.FirstName) ? "" : Model.FirstName.Trim().Substring(0, 1);
+    var l = string.IsNullOrWhiteSpace(Model.LastName) ? "" : Model.LastName.Trim().Substring(0, 1);
+    var initials = (f + l).ToUpper();
+    if (string.IsNullOrEmpty(initials)) { initials = "DR"; }
 }
 
-<h1>Details</h1>
+@* Styling lives in wwwroot/css/hc-design.css *@
 
-<div>
-    <h4>Doctor</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FirstName)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.FirstName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.LastName)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.LastName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Specialization)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Specialization)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Qualification)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Qualification)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ExperienceYears)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ExperienceYears)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Phone)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Phone)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ConsultationFee)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ConsultationFee)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Bio)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Bio)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Rating)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Rating)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Location)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Location)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.LanguagesSpoken)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.LanguagesSpoken)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ProfileImage)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ProfileImage)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.User)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.User.UserId)
-        </dd>
-    </dl>
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <a asp-action="Index" class="hc-back">
+            <i class="fas fa-arrow-left hc-ico-sm"></i> All doctors
+        </a>
+    </div>
+</section>
+
+<div class="hc-wrap hc-profile">
+
+    <!-- ═══════════ MAIN ═══════════ -->
+    <div>
+        <div class="hc-prof-head">
+            <div class="hc-prof-av">
+                @if (!string.IsNullOrEmpty(Model.ProfileImage))
+                {
+                    <img src="@Model.ProfileImage" alt="Dr. @Model.FirstName @Model.LastName" />
+                }
+                else
+                {
+                    @initials
+                }
+            </div>
+            <div>
+                <h1 class="hc-prof-name">Dr. @Model.FirstName @Model.LastName</h1>
+                <div class="hc-prof-spec">@Model.Specialization</div>
+                <div class="hc-prof-rate">
+                    @if (Model.Rating > 0)
+                    {
+                        <span class="stars">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Round(Model.Rating.Value))
+                                {
+                                    <i class="fas fa-star"></i>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star"></i>
+                                }
+                            }
+                        </span>
+                        <span class="val">@Model.Rating?.ToString("0.0")</span>
+                        <span class="cnt">&middot; @reviews.Count @(reviews.Count == 1 ? "review" : "reviews")</span>
+                    }
+                    else
+                    {
+                        <span class="cnt">Not yet rated</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="hc-facts">
+            <div class="hc-fact">
+                <div class="t">Qualification</div>
+                <div class="v">@(string.IsNullOrWhiteSpace(Model.Qualification) ? "—" : Model.Qualification)</div>
+            </div>
+            <div class="hc-fact">
+                <div class="t">Experience</div>
+                <div class="v">@Model.ExperienceYears years</div>
+            </div>
+            <div class="hc-fact">
+                <div class="t">Location</div>
+                <div class="v">@(string.IsNullOrWhiteSpace(Model.Location) ? "—" : Model.Location)</div>
+            </div>
+            <div class="hc-fact">
+                <div class="t">Languages</div>
+                <div class="v">@(string.IsNullOrWhiteSpace(Model.LanguagesSpoken) ? "—" : Model.LanguagesSpoken)</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Bio))
+        {
+            <div class="hc-bio">
+                <h2>About</h2>
+                <p>@Model.Bio</p>
+            </div>
+        }
+
+        <!-- ═══════════ REVIEWS ═══════════ -->
+        <div class="hc-reviews">
+            <h2>Patient reviews @if (reviews.Count > 0) {
+                <span class="hc-count">&middot; @reviews.Count</span>
+            }
+        </h2>
+
+        @if (reviews.Count == 0)
+        {
+            <div class="hc-empty">
+                <div class="hc-empty-ico"><i class="fas fa-comment-dots"></i></div>
+                <h3>No reviews yet</h3>
+                <p>This doctor hasn't been reviewed. Reviews appear here once patients complete a consultation.</p>
+            </div>
+        }
+        else
+        {
+            foreach (var review in reviews)
+            {
+                var rf = string.IsNullOrWhiteSpace(review.Patient?.FirstName) ? "" : review.Patient.FirstName.Trim().Substring(0, 1);
+                var rl = string.IsNullOrWhiteSpace(review.Patient?.LastName) ? "" : review.Patient.LastName.Trim().Substring(0, 1);
+                var rInitials = (rf + rl).ToUpper();
+                if (string.IsNullOrEmpty(rInitials)) { rInitials = "?"; }
+
+                <div class="hc-review">
+                    <div class="hc-review-av">@rInitials</div>
+                    <div>
+                        <div class="hc-review-top">
+                            <span class="hc-review-who">@review.Patient?.FirstName @review.Patient?.LastName</span>
+                            <span class="hc-review-date">@review.CreatedAt?.ToString("dd MMM yyyy")</span>
+                        </div>
+                        <div class="hc-review-stars">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= review.Rating)
+                                {
+                                    <i class="fas fa-star"></i>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star"></i>
+                                }
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p>@review.Comment</p>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
 </div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.DoctorId">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+
+<!-- ═══════════ BOOKING PANEL ═══════════ -->
+<aside>
+    <div class="hc-book">
+        <div class="hc-book-h">Consultation</div>
+        <div class="hc-book-b">
+            <div class="hc-book-fee">
+                $@Model.ConsultationFee
+                <small>per session</small>
+            </div>
+
+            <div class="hc-book-rows">
+                <div class="hc-book-row">
+                    <span class="k">Specialty</span>
+                    <span class="v">@Model.Specialization</span>
+                </div>
+                <div class="hc-book-row">
+                    <span class="k">Experience</span>
+                    <span class="v">@Model.ExperienceYears YRS</span>
+                </div>
+                <div class="hc-book-row">
+                    <span class="k">Rating</span>
+                    <span class="v">@(Model.Rating > 0 ? Model.Rating?.ToString("0.0") : "—")</span>
+                </div>
+            </div>
+
+            @if (isSignedIn)
+            {
+                <a asp-controller="Appointments" asp-action="Create" asp-route-doctorId="@Model.DoctorId"
+                   class="hc-btn hc-btn-accent hc-btn-lg">
+                    Book appointment <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+                <p class="hc-book-note">Free cancellation up to 24 hours before.</p>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="hc-btn hc-btn-line hc-btn-lg">
+                    Sign in to book <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+                <p class="hc-book-note">You'll come straight back here after signing in.</p>
+            }
+
+            @if (userRole == "ADMIN")
+            {
+                <div class="hc-doc-admin" style="margin-top:14px;justify-content:center">
+                    <a asp-action="Edit" asp-route-id="@Model.DoctorId">Edit profile</a>
+                </div>
+            }
+        </div>
+    </div>
+</aside>
 </div>

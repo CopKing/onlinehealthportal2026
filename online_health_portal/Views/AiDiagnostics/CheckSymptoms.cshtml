@@ -1,0 +1,224 @@
+﻿@{
+    ViewData["Title"] = "AI Symptom Checker";
+
+    var result = ViewBag.Result as online_health_portal.Models.AiDiagnostic;
+    var severityRaw = ViewBag.Severity as string ?? "Routine";
+    var department = ViewBag.Department as string ?? "";
+    var alternatives = ViewBag.Alternatives as List<online_health_portal.Controllers.SymptomMatch>
+                       ?? new List<online_health_portal.Controllers.SymptomMatch>();
+    var matched = ViewBag.Matched as List<string> ?? new List<string>();
+
+    var severity = severityRaw == "Emergency" ? "crit" : (severityRaw == "Urgent" ? "warn" : "info");
+    var eyebrow = severityRaw == "Emergency" ? "Seek help now"
+                : severityRaw == "Urgent" ? "See a doctor soon"
+                : "Suggested next step";
+    var noMatch = result != null && result.ConfidenceScore == 0M;
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <p class="hc-eyebrow">Symptom checker</p>
+        <h1 class="hc-page-title">Not sure who to see?</h1>
+        <p class="hc-page-sub">
+            Describe what you're feeling in your own words. We'll suggest which kind of
+            doctor to talk to and how soon.
+        </p>
+    </div>
+</section>
+
+<div class="hc-wrap hc-ai-wrap">
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="hc-alert bad">
+            <i class="fas fa-circle-exclamation"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <!-- ═══════════ INPUT ═══════════ -->
+    <div class="hc-panel">
+        <div class="hc-panel-b">
+            <form method="post">
+                <div class="hc-field">
+                    <label class="hc-label" for="symptoms">What are you experiencing?</label>
+                    <textarea id="symptoms" name="symptoms" class="hc-ai-textarea" required
+                              placeholder="For example: I've had a throbbing headache since yesterday, and bright light makes it worse.">@(result?.SymptomText)</textarea>
+                    <span class="hc-help">
+                        The more you write the better &mdash; how long it's been going on, where exactly
+                        it hurts, and anything that makes it better or worse.
+                    </span>
+                </div>
+
+                <div class="hc-chips" aria-label="Example descriptions">
+                    <button type="button" class="hc-chip" data-fill="I've had a fever, body aches and a dry cough for three days.">Fever &amp; aches</button>
+                    <button type="button" class="hc-chip" data-fill="Throbbing headache on one side of my head, light makes it worse.">Headache</button>
+                    <button type="button" class="hc-chip" data-fill="Stomach cramps, nausea and diarrhea since last night.">Stomach upset</button>
+                    <button type="button" class="hc-chip" data-fill="An itchy rash with dry patches on my elbows.">Skin rash</button>
+                    <button type="button" class="hc-chip" data-fill="Burning when I pee and needing to go constantly.">Urinary</button>
+                    <button type="button" class="hc-chip" data-fill="I feel anxious, racing thoughts and cannot relax or sleep.">Anxiety</button>
+                </div>
+
+                <div class="hc-form-actions">
+                    <button type="submit" class="hc-btn hc-btn-accent hc-btn-lg">
+                        <i class="fas fa-wand-magic-sparkles hc-ico-sm"></i> Check symptoms
+                    </button>
+                    <a asp-action="History" class="hc-btn hc-btn-line hc-btn-lg">Past checks</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════ RESULT ═══════════ -->
+    @if (result != null)
+    {
+        @if (severity == "crit")
+        {
+            <div class="hc-emergency" style="margin-top:30px">
+                <i class="fas fa-triangle-exclamation"></i>
+                <div>
+                    <div class="t">This may be a medical emergency</div>
+                    <div class="s">Call your local emergency number now. Do not drive yourself.</div>
+                </div>
+                <a href="tel:911" class="hc-btn hc-btn-lg">
+                    <i class="fas fa-phone hc-ico-sm"></i> Call 911
+                </a>
+            </div>
+        }
+
+        <div class="hc-result @(noMatch ? "" : severity)" id="result">
+            <div class="hc-result-top">
+                <span class="hc-result-ico">
+                    @if (noMatch)
+                    {
+                        <i class="fas fa-circle-question"></i>
+                    }
+                    else if (severity == "crit")
+                    {
+                        <i class="fas fa-triangle-exclamation"></i>
+                    }
+                    else if (severity == "warn")
+                    {
+                        <i class="fas fa-clock"></i>
+                    }
+                    else
+                    {
+                        <i class="fas fa-notes-medical"></i>
+                    }
+                </span>
+                <div>
+                    <div class="hc-result-label">@(noMatch ? "No clear match" : eyebrow)</div>
+                    <h2>@result.PredictedCondition</h2>
+                </div>
+            </div>
+
+            <p class="hc-advice">@result.Recommendation</p>
+
+            @* Percentage is evidence found against what a clear-cut description of this
+               condition would score — not a probability. Hidden entirely when nothing matched. *@
+            @if (!noMatch && result.ConfidenceScore.HasValue)
+            {
+                <div class="hc-match">
+                    <div class="hc-match-top">
+                        <span class="hc-match-k">Pattern match</span>
+                        <span class="hc-match-v">@result.ConfidenceScore.Value.ToString("0")%</span>
+                    </div>
+                    <div class="hc-match-bar">
+                        <i style="width:@(result.ConfidenceScore.Value.ToString("0"))%"></i>
+                    </div>
+
+                    @if (matched.Count > 0)
+                    {
+                        <p class="hc-match-note">
+                            Matched on:
+                            @for (var i = 0; i < matched.Count && i < 6; i++)
+                            {
+                                <span class="hc-term">@matched[i]</span>
+                            }
+                        </p>
+                    }
+
+                    <p class="hc-match-note">
+                        This reflects how closely your words matched a known symptom pattern &mdash;
+                        not a probability that you have this condition.
+                    </p>
+                </div>
+            }
+
+            <div class="hc-next-steps">
+                @if (severity == "crit")
+                {
+                    <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line">
+                        Find a doctor afterwards <i class="fas fa-arrow-right hc-ico-sm"></i>
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Doctors" asp-action="Index" asp-route-searchString="@department"
+                       class="hc-btn hc-btn-accent">
+                        @(string.IsNullOrEmpty(department) ? "Find a doctor" : $"Find a {department}")
+                        <i class="fas fa-arrow-right hc-ico-sm"></i>
+                    </a>
+                    <a asp-controller="Appointments" asp-action="Create" class="hc-btn hc-btn-line">
+                        Book an appointment
+                    </a>
+                }
+            </div>
+        </div>
+
+        @* Showing the runners-up is more honest than a single confident answer —
+           these conditions overlap heavily in how people describe them. *@
+        @if (alternatives.Count > 0)
+        {
+            <div class="hc-panel" style="margin-top:20px">
+                <div class="hc-panel-h">Other possibilities worth mentioning</div>
+                <div class="hc-alt-list">
+                    @foreach (var alt in alternatives)
+                    {
+                        <div class="hc-alt">
+                            <div>
+                                <div class="hc-alt-name">@alt.Condition</div>
+                                <div class="hc-alt-dept">@alt.Department</div>
+                            </div>
+                            <div class="hc-alt-score">
+                                <span class="hc-alt-pct">@alt.Percent%</span>
+                                <span class="hc-alt-bar"><i style="width:@alt.Percent%"></i></span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="hc-disclaimer">
+            <i class="fas fa-circle-info"></i>
+            <p>
+                <strong>This is not a diagnosis.</strong> The checker matches your words against
+                common symptom patterns to point you toward the right kind of care. It cannot
+                examine you and does not know your history. Only a qualified clinician can
+                diagnose you &mdash; if you feel worse or something changes, contact a doctor.
+            </p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.getElementById('symptoms');
+
+            document.querySelectorAll('.hc-chip').forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    if (!box) { return; }
+                    box.value = chip.getAttribute('data-fill');
+                    box.focus();
+                });
+            });
+
+            var result = document.getElementById('result');
+            if (result) { result.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        })();
+    </script>
+}

@@ -1,0 +1,198 @@
+﻿@model IEnumerable<online_health_portal.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Doctor Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    string doctorName = ViewBag.DoctorName ?? "Doctor";
+    var queue = Model?.ToList() ?? new List<online_health_portal.Models.Appointment>();
+
+    // AppointmentDate is a DateOnly, so compare against DateOnly values
+    var today = DateOnly.FromDateTime(DateTime.Now);
+    var tomorrow = today.AddDays(1);
+
+    var todayAppts = queue.Where(a => a.AppointmentDate == today).ToList();
+}
+
+@* Styling lives in wwwroot/css/hc-design.css — icons use Font Awesome from _Layout *@
+
+<div class="hc-wrap hc-dash">
+
+    <!-- ═══════════ HEAD ═══════════ -->
+    <div class="hc-dash-head">
+        <div>
+            <p class="hc-eyebrow">Clinician dashboard</p>
+            <h1>Welcome, @doctorName</h1>
+        </div>
+        <div class="hc-dash-date">@DateTime.Now.ToString("dddd dd MMM yyyy")</div>
+    </div>
+
+    <!-- ═══════════ STAT TILES ═══════════ -->
+    <div class="hc-tiles">
+        <div class="hc-tile">
+            <div class="hc-tile-top">
+                <span class="t">Total appointments</span>
+                <i class="fas fa-calendar-check ic"></i>
+            </div>
+            <div class="n">@ViewBag.TotalAppointments</div>
+        </div>
+        <div class="hc-tile lead">
+            <div class="hc-tile-top">
+                <span class="t">Scheduled</span>
+                <i class="fas fa-hourglass-half ic"></i>
+            </div>
+            <div class="n">@ViewBag.PendingAppointments</div>
+        </div>
+        <div class="hc-tile">
+            <div class="hc-tile-top">
+                <span class="t">Completed</span>
+                <i class="fas fa-check-circle ic"></i>
+            </div>
+            <div class="n">@ViewBag.CompletedAppointments</div>
+        </div>
+        <div class="hc-tile">
+            <div class="hc-tile-top">
+                <span class="t">Patients seen</span>
+                <i class="fas fa-user-injured ic"></i>
+            </div>
+            <div class="n">@ViewBag.TotalPatients</div>
+        </div>
+    </div>
+
+    <div class="hc-dash-grid rev">
+
+        <!-- ═══════════ PATIENT QUEUE ═══════════ -->
+        <div class="hc-panel">
+            <div class="hc-panel-h with-act">
+                <span>Upcoming appointments</span>
+                <a asp-controller="Appointments" asp-action="Index" class="hc-back">
+                    View all <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            </div>
+
+            @if (queue.Count == 0)
+            {
+                <div class="hc-panel-b">
+                    <div class="hc-empty" style="padding:56px 20px">
+                        <div class="hc-empty-ico"><i class="fas fa-calendar-check"></i></div>
+                        <h3>Your schedule is clear</h3>
+                        <p>No scheduled appointments right now. New bookings from patients will appear here automatically.</p>
+                    </div>
+                </div>
+            }
+            else
+            {
+                foreach (var appt in queue)
+                {
+                    var pf = string.IsNullOrWhiteSpace(appt.Patient?.FirstName) ? "" : appt.Patient.FirstName.Trim().Substring(0, 1);
+                    var pl = string.IsNullOrWhiteSpace(appt.Patient?.LastName) ? "" : appt.Patient.LastName.Trim().Substring(0, 1);
+                    var pInitials = (pf + pl).ToUpper();
+                    if (string.IsNullOrEmpty(pInitials)) { pInitials = "?"; }
+
+                    var isToday = appt.AppointmentDate == today;
+                    var isTomorrow = appt.AppointmentDate == tomorrow;
+
+                    <div class="hc-qrow">
+                        <div class="when @(isToday ? "today" : "")">
+                            <span class="t0">@appt.StartTime</span>
+                            <span class="d">
+                                @if (isToday)
+                                {
+                                    <text>Today</text>
+                                }
+                                else if (isTomorrow)
+                                {
+                                    <text>Tomorrow</text>
+                                }
+                                else
+                                {
+                                    @appt.AppointmentDate.ToString("dd MMM")
+                                }
+                            </span>
+                        </div>
+
+                        <div class="hc-q-av">@pInitials</div>
+
+                        <div>
+                            <div class="who">@appt.Patient?.FirstName @appt.Patient?.LastName</div>
+                            <div class="sub">
+                                @(string.IsNullOrWhiteSpace(appt.ConsultationType) ? "Consultation" : appt.ConsultationType)
+                            </div>
+                        </div>
+
+                        <span class="hc-tag @(isToday ? "info" : "")">
+                            @(string.IsNullOrWhiteSpace(appt.Status) ? "Scheduled" : appt.Status)
+                        </span>
+
+                        <div class="act">
+                            @if (appt.ConsultationType == "Chat")
+                            {
+                                <a asp-controller="Chat" asp-action="Conversation" asp-route-id="@appt.AppointmentId"
+                                   class="hc-btn hc-btn-accent hc-btn-sm">
+                                    <i class="fas fa-comments hc-ico-sm"></i> Chat
+                                </a>
+                            }
+                            else if (!string.IsNullOrEmpty(appt.MeetingLink))
+                            {
+                                <a href="@appt.MeetingLink" target="_blank" rel="noopener noreferrer"
+                                   class="hc-btn hc-btn-accent hc-btn-sm">
+                                    <i class="fas fa-video hc-ico-sm"></i> Join
+                                </a>
+                            }
+                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@appt.AppointmentId"
+                               class="hc-btn hc-btn-line hc-btn-sm">
+                                Details
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- ═══════════ SIDE COLUMN ═══════════ -->
+        <div class="hc-dash-col">
+
+            <!-- Today at a glance -->
+            <div class="hc-panel">
+                <div class="hc-panel-h">Today</div>
+                <div class="hc-panel-b">
+                    <div class="hc-book-fee hc-today-n">
+                        @todayAppts.Count
+                        <small>@(todayAppts.Count == 1 ? "appointment today" : "appointments today")</small>
+                    </div>
+                    @if (todayAppts.Count > 0)
+                    {
+                        <p class="hc-today-note">Next patient at @todayAppts[0].StartTime.</p>
+                    }
+                    else
+                    {
+                        <p class="hc-today-note">Nothing on today's list.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Quick actions -->
+            <div class="hc-panel">
+                <div class="hc-panel-h">Quick actions</div>
+                <div class="hc-qa">
+                    <a asp-controller="Appointments" asp-action="Index">
+                        <i class="fas fa-calendar ic"></i>
+                        <span class="lb">All appointments</span>
+                    </a>
+                    <a asp-controller="Chat" asp-action="Index">
+                        <i class="fas fa-comments ic"></i>
+                        <span class="lb">Messages</span>
+                    </a>
+                    <a asp-controller="Prescriptions" asp-action="Index">
+                        <i class="fas fa-prescription ic"></i>
+                        <span class="lb">Prescriptions</span>
+                    </a>
+                    <a asp-controller="Doctors" asp-action="Index">
+                        <i class="fas fa-user-md ic"></i>
+                        <span class="lb">Doctor directory</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

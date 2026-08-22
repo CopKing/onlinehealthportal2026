@@ -1,0 +1,83 @@
+﻿@model IEnumerable<online_health_portal.Models.User>
+
+@{
+    ViewData["Title"] = "Pending Approvals";
+    var users = Model?.ToList() ?? new List<online_health_portal.Models.User>();
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Administration</p>
+            <h1>Account approvals</h1>
+            <p>New registrations waiting to be reviewed before they can sign in.</p>
+        </div>
+    </div>
+</section>
+
+<div class="hc-wrap" style="padding-bottom:80px">
+
+    @if (users.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-check"></i></div>
+            <h3>Nothing waiting</h3>
+            <p>Every registration has been reviewed. New sign-ups will appear here automatically.</p>
+        </div>
+    }
+    else
+    {
+        <div class="hc-toolbar">
+            <span class="hc-count">
+                <b>@users.Count</b> @(users.Count == 1 ? "account" : "accounts") awaiting approval
+            </span>
+        </div>
+
+        <div class="hc-panel">
+            <div class="hc-table-wrap">
+                <table class="hc-table">
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Registered</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in users)
+                        {
+                            <tr>
+                                <td class="c-strong">@item.Email</td>
+                                <td><span class="hc-tag">@item.Role</span></td>
+                                <td class="c-date">@(item.CreatedAt.HasValue ? item.CreatedAt.Value.ToString("dd MMM yyyy") : "—")</td>
+                                <td>
+                                    <div class="hc-acts">
+                                        @if (item.Role == "DOCTOR")
+                                        {
+                                            <a asp-action="ApproveDoctor" asp-route-userId="@item.UserId" class="hc-btn hc-btn-accent hc-btn-sm">
+                                                Review <i class="fas fa-arrow-right hc-ico-sm"></i>
+                                            </a>
+                                        }
+                                        else if (item.Role == "PATIENT")
+                                        {
+                                            <a asp-action="ApprovePatient" asp-route-userId="@item.UserId" class="hc-btn hc-btn-accent hc-btn-sm">
+                                                Review <i class="fas fa-arrow-right hc-ico-sm"></i>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="hc-none">No action available</span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

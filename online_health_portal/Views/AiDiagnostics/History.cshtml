@@ -1,0 +1,129 @@
+@model IEnumerable<online_health_portal.Models.AiDiagnostic>
+
+@{
+    ViewData["Title"] = "Past Symptom Checks";
+    var checks = Model?.ToList() ?? new List<online_health_portal.Models.AiDiagnostic>();
+    var userRole = Context.Session.GetString("UserRole");
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Symptom checker</p>
+            <h1>Past checks</h1>
+            <p>@(userRole == "ADMIN" ? "Every symptom check submitted through the portal." : "Symptom checks you've run. Only you and your care team can see these.")</p>
+        </div>
+        <div>
+            <a asp-action="CheckSymptoms" class="hc-btn hc-btn-accent">
+                <i class="fas fa-plus hc-ico-sm"></i> New check
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="hc-wrap" style="padding-bottom:80px">
+
+    <div class="hc-toolbar">
+        <span class="hc-count">
+            <b>@checks.Count</b> @(checks.Count == 1 ? "check" : "checks")
+        </span>
+    </div>
+
+    @if (checks.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-notes-medical"></i></div>
+            <h3>Nothing here yet</h3>
+            <p>Run a symptom check and it'll be saved here so you can refer back to it, or show it to your doctor.</p>
+            <a asp-action="CheckSymptoms" class="hc-btn hc-btn-accent">
+                Check symptoms <i class="fas fa-arrow-right hc-ico-sm"></i>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="hc-panel">
+            <div class="hc-table-wrap">
+                <table class="hc-table">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            @if (userRole == "ADMIN")
+                            {
+                                <th>Patient</th>
+                            }
+                            <th>You described</th>
+                            <th>Suggested</th>
+                            <th>Match</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in checks)
+                        {
+                            var p = (item.PredictedCondition ?? "").ToLowerInvariant();
+                            var r = (item.Recommendation ?? "").ToLowerInvariant();
+
+                            var tag = "info";
+                            if (r.Contains("emergency") || r.Contains("er immediately") || p.Contains("emergency") || p.Contains("appendicitis"))
+                            {
+                                tag = "bad";
+                            }
+                            else if (p.Contains("respiratory") || p.Contains("asthma") || p.Contains("diabetes"))
+                            {
+                                tag = "warn";
+                            }
+
+                            var said = item.SymptomText ?? "";
+                            if (said.Length > 70) { said = said.Substring(0, 70).TrimEnd() + "…"; }
+
+                            <tr>
+                                <td class="c-date">
+                                    @if (item.CreatedAt.HasValue)
+                                    {
+                                        @item.CreatedAt.Value.ToString("dd MMM yyyy")<br />
+                                        <span style="color:var(--muted)">@item.CreatedAt.Value.ToString("HH:mm")</span>
+                                    }
+                                    else
+                                    {
+                                        <text>&mdash;</text>
+                                    }
+                                </td>
+
+                                @if (userRole == "ADMIN")
+                                {
+                                    <td class="c-strong">
+                                        @if (item.Patient != null)
+                                        {
+                                            @($"{item.Patient.FirstName} {item.Patient.LastName}")
+                                        }
+                                        else
+                                        {
+                                            <span class="hc-none">Not signed in</span>
+                                        }
+                                    </td>
+                                }
+
+                                <td>@said</td>
+                                <td><span class="hc-tag @tag">@item.PredictedCondition</span></td>
+                                <td class="c-date">
+                                    @(item.ConfidenceScore.HasValue ? item.ConfidenceScore.Value.ToString("0") + "%" : "—")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="hc-disclaimer">
+            <i class="fas fa-circle-info"></i>
+            <p>
+                <strong>These are not diagnoses.</strong> They're pattern matches meant to point
+                you toward the right kind of care. Bring them to an appointment if useful, but
+                don't treat them as a medical opinion.
+            </p>
+        </div>
+    }
+</div>

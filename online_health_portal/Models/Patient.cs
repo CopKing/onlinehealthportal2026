@@ -84,7 +84,10 @@ public partial class Patient
     [InverseProperty("Patient")]
     public virtual ICollection<Review> Reviews { get; set; } = new List<Review>();
 
+
     [ForeignKey("UserId")]
     [InverseProperty("Patient")]
     public virtual User? User { get; set; }
+
+
 }

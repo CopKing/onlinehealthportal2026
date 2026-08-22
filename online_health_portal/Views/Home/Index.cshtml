@@ -1,133 +1,461 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model online_health_portal.Models.HomeViewModel
+
+@{
+    ViewData["Title"] = "Home";
+
+    // Numbers are real, so the copy has to be honest about scale. A clinic with
+    // four doctors shouldn't claim 50,000 patients.
+    string Approx(int n) => n >= 1000 ? $"{n / 1000}K+" : n.ToString();
+
+    var soonest = Model.Panel.FirstOrDefault(p => p.NextDate.HasValue);
 }
 
-<style>
-    /* Hero Section Styling */
-    .hero-section {
-        background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://images.unsplash.com/photo-1576091160550-2173dba999ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80');
-        background-size: cover;
-        background-position: center;
-        height: 500px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        text-align: center;
-        border-radius: 0 0 25px 25px;
-    }
+@* Styling lives in wwwroot/css/hc-design.css *@
 
-    .feature-card {
-        transition: transform 0.3s ease;
-        border: none;
-        border-radius: 15px;
-    }
+<!-- ═══════════ HERO ═══════════ -->
+<header class="hc-hero">
+    <div class="hc-wrap hc-hero-in">
+        <div class="hc-rv">
+            <p class="hc-eyebrow">Outpatient &middot; Telehealth &middot; Records</p>
+            <h1>Every doctor,<br />every slot,<br /><span class="thin">one clear view.</span></h1>
+            <p class="hc-lede">
+                See real availability across @(Model.SpecialtyCount > 0 ? Model.SpecialtyCount.ToString() : "our")
+                @(Model.SpecialtyCount == 1 ? "specialty" : "specialties"), book in under two minutes,
+                and keep every prescription and lab result in one place.
+            </p>
 
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            <form class="hc-search" asp-controller="Doctors" asp-action="Index" method="get">
+                <i class="fas fa-search hc-ico"></i>
+                <input type="text" name="searchString" aria-label="Search doctors, specialties or symptoms"
+                       placeholder="Search doctors, specialties or symptoms" />
+                <button type="submit" class="hc-btn hc-btn-accent">Search</button>
+            </form>
+
+            <div class="hc-alt">
+                <a asp-controller="AiDiagnostics" asp-action="CheckSymptoms" class="hc-ai">
+                    <span class="tag">NEW</span>
+                    <i class="fas fa-robot hc-ico-sm"></i>
+                    Not sure who to see? Check your symptoms
+                    <i class="fas fa-arrow-right hc-ico-sm arw"></i>
+                </a>
+            </div>
+
+            <div class="hc-meta">
+                <div>
+                    <span class="n">@Model.DoctorCount</span>
+                    <span class="l">@(Model.DoctorCount == 1 ? "doctor" : "doctors") on the portal</span>
+                </div>
+                <div>
+                    @if (Model.AverageRating.HasValue)
+                    {
+                        <span class="n">@Model.AverageRating.Value.ToString("0.0")</span>
+                        <span class="l">from @Model.ReviewCount @(Model.ReviewCount == 1 ? "review" : "reviews")</span>
+                    }
+                    else
+                    {
+                        <span class="n">&mdash;</span>
+                        <span class="l">no reviews yet</span>
+                    }
+                </div>
+                <div>
+                    <span class="n">@Model.AvailableTodayCount</span>
+                    <span class="l">available today</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════ LIVE AVAILABILITY ═══════════ -->
+        <div class="hc-rv hc-d1">
+            <div class="hc-sched">
+                <div class="hc-sched-top">
+                    <div>
+                        <div class="d1">Today's availability</div>
+                        <div class="d2">@DateTime.Now.ToString("ddd dd MMM").ToUpper() &middot; UPDATED @DateTime.Now.ToString("HH:mm")</div>
+                    </div>
+                    <span class="hc-live"><span class="dot"></span>LIVE</span>
+                </div>
+
+                @if (Model.NoScheduleData)
+                {
+                    <div class="hc-panel-b">
+                        <div class="hc-empty" style="border:0;background:transparent;padding:34px 10px">
+                            <div class="hc-empty-ico"><i class="fas fa-clock"></i></div>
+                            <h3>No hours published yet</h3>
+                            <p>Availability appears here as soon as doctors set their working hours.</p>
+                        </div>
+                    </div>
+                }
+                else if (Model.Panel.Count == 0)
+                {
+                    <div class="hc-panel-b">
+                        <div class="hc-empty" style="border:0;background:transparent;padding:34px 10px">
+                            <div class="hc-empty-ico"><i class="fas fa-user-md"></i></div>
+                            <h3>No doctors listed</h3>
+                            <p>Check back shortly.</p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    foreach (var row in Model.Panel)
+                    {
+                        <a class="hc-slot" asp-controller="Doctors" asp-action="Details" asp-route-id="@row.DoctorId"
+                           style="text-decoration:none">
+                            <span class="t">
+                                @if (row.NextTime.HasValue)
+                                {
+                                    @row.NextTime.Value.ToString("HH\\:mm")
+                                }
+                                else
+                                {
+                                    <text>&mdash;</text>
+                                }
+                            </span>
+                            <span>
+                                <span class="who">@row.Name</span>
+                                <span class="spec">
+                                    @row.Specialization
+                                    @if (!string.IsNullOrWhiteSpace(row.Location))
+                                    {
+                                        <text>&middot; @row.Location</text>
+                                    }
+                                </span>
+                            </span>
+                            @if (row.SlotsToday > 0)
+                            {
+                                <span class="hc-pill open">@row.SlotsToday OPEN</span>
+                            }
+                            else if (row.NextDate.HasValue)
+                            {
+                                <span class="hc-pill">@row.NextLabel.ToUpper()</span>
+                            }
+                            else
+                            {
+                                <span class="hc-pill full">FULL</span>
+                            }
+                        </a>
+                    }
+
+                    <div class="hc-sched-foot">
+                        <div>
+                            <div class="lbl">Soonest available</div>
+                            <div class="val">
+                                @if (soonest != null)
+                                {
+                                    <text>@soonest.NextLabel &middot; @soonest.Specialization</text>
+                                }
+                                else
+                                {
+                                    <text>Nothing free right now</text>
+                                }
+                            </div>
+                        </div>
+                        <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line">
+                            Book <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ═══════════ WAYFINDING ═══════════ -->
+<div class="hc-sign">
+    <div class="hc-wrap hc-sign-in">
+        <span class="hc-sign-lbl">Departments</span>
+        <nav class="hc-sign-links">
+            <a asp-controller="Doctors" asp-action="Index">All doctors <i class="fas fa-arrow-right hc-ico-sm arw"></i></a>
+            <a asp-controller="Appointments" asp-action="Create">Book <i class="fas fa-arrow-right hc-ico-sm arw"></i></a>
+            <a asp-controller="AiDiagnostics" asp-action="CheckSymptoms">Symptom checker <i class="fas fa-arrow-right hc-ico-sm arw"></i></a>
+            <a asp-controller="PatientDocuments" asp-action="Index">Records <i class="fas fa-arrow-right hc-ico-sm arw"></i></a>
+            <a asp-controller="Invoices" asp-action="Index">Billing <i class="fas fa-arrow-right hc-ico-sm arw"></i></a>
+        </nav>
+    </div>
+</div>
+
+<!-- ═══════════ CAPABILITIES ═══════════ -->
+<section class="hc-sec">
+    <div class="hc-wrap">
+        <div class="hc-sec-head hc-rv">
+            <div>
+                <p class="hc-eyebrow">What you can do here</p>
+                <h2>Care that starts before the waiting room.</h2>
+            </div>
+            <div class="r">
+                <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line">
+                    All services <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="hc-caps">
+            <article class="hc-cap hc-cap-wide hc-rv">
+                <div>
+                    <p class="k">AI symptom checker</p>
+                    <h3>Describe it plainly. We'll point you to the right department.</h3>
+                    <p>Answer a few questions and get a suggested specialty, urgency level, and the next available clinician &mdash; before you book anything.</p>
+                    <div class="hc-cap-cta">
+                        <a asp-controller="AiDiagnostics" asp-action="CheckSymptoms" class="hc-btn hc-btn-accent">
+                            Check symptoms <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="hc-triage" aria-hidden="true">
+                    <div class="hc-tr-row">
+                        <span class="hc-tr-av">YOU</span>
+                        <span class="hc-tr-txt">Tight chest when I climb stairs, past three days.</span>
+                    </div>
+                    <div class="hc-tr-row">
+                        <span class="hc-tr-av ai"><i class="fas fa-robot"></i></span>
+                        <span class="hc-tr-txt">Two quick questions &mdash; does it ease within 10 minutes of resting?</span>
+                    </div>
+                    <div class="hc-tr-out">
+                        <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        CARDIOLOGY &middot; PRIORITY: SAME-DAY
+                    </div>
+                </div>
+            </article>
+
+            <article class="hc-cap hc-rv hc-d1">
+                <span class="hc-cap-ico"><i class="fas fa-video"></i></span>
+                <h3>Video consultations</h3>
+                <p>Meet a certified doctor from home. Rooms open five minutes before your slot.</p>
+            </article>
+
+            <article class="hc-cap hc-rv">
+                <span class="hc-cap-ico"><i class="fas fa-calendar-check"></i></span>
+                <h3>Appointments</h3>
+                <p>Live availability across every department, with reminders and one-tap rescheduling.</p>
+            </article>
+
+            <article class="hc-cap hc-rv hc-d1">
+                <span class="hc-cap-ico"><i class="fas fa-file-medical-alt"></i></span>
+                <h3>Health records</h3>
+                <p>Labs, imaging and visit notes in one encrypted timeline you actually own.</p>
+            </article>
+
+            <article class="hc-cap hc-rv hc-d2">
+                <span class="hc-cap-ico"><i class="fas fa-pills"></i></span>
+                <h3>E-prescriptions</h3>
+                <p>Scripts issued the moment your visit ends, sent straight to your pharmacy.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════ PROCESS ═══════════ -->
+<section class="hc-sec hc-sec-tight">
+    <div class="hc-wrap">
+        <div class="hc-sec-head hc-rv">
+            <div>
+                <p class="hc-eyebrow">The process</p>
+                <h2>Three steps, no phone calls.</h2>
+            </div>
+        </div>
+        <div class="hc-proc hc-rv">
+            <div class="hc-proc-step">
+                <div class="n">STEP 01</div>
+                <h3>Find</h3>
+                <p>Filter by specialty, symptom or location. Every profile shows credentials and verified reviews.</p>
+            </div>
+            <div class="hc-proc-step">
+                <div class="n">STEP 02</div>
+                <h3>Book</h3>
+                <p>Pick a live slot and confirm. It lands on your calendar with directions and prep notes.</p>
+            </div>
+            <div class="hc-proc-step">
+                <div class="n">STEP 03</div>
+                <h3>Attend</h3>
+                <p>Join by video or walk in. Notes, prescriptions and follow-ups arrive digitally the same day.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════ SPECIALTIES ═══════════ -->
+<section class="hc-sec hc-sec-tight">
+    <div class="hc-wrap">
+        <div class="hc-sec-head hc-rv">
+            <div>
+                <p class="hc-eyebrow">Specialties</p>
+                <h2>Find the right kind of doctor.</h2>
+                <p>Doctor counts and next available slots, read live from the schedule.</p>
+            </div>
+            <div class="r">
+                <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line">
+                    Browse all <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            </div>
+        </div>
+
+        @if (Model.Specialties.Count == 0)
+        {
+            <div class="hc-empty">
+                <div class="hc-empty-ico"><i class="fas fa-user-md"></i></div>
+                <h3>No specialties listed yet</h3>
+                <p>Specialties appear once doctors are added and publish their hours.</p>
+            </div>
         }
+        else
+        {
+            <div class="hc-dir hc-rv">
+                <div class="hc-dir-h">
+                    <span>Department</span><span>Clinicians</span><span>Next available</span><span></span>
+                </div>
 
-    .icon-box {
-        width: 60px;
-        height: 60px;
-        background-color: #e3f2fd;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 15px;
-        color: #0d6efd;
-        font-size: 24px;
-    }
-</style>
-
-<!-- Hero Section -->
-<div class="hero-section mb-5">
-    <div class="container">
-        <h1 class="display-3 fw-bold">Your Health, Our Priority</h1>
-        <p class="lead fs-4 mb-4">Connect with top doctors instantly. Secure, private, and easy online consultations.</p>
-        <a class="btn btn-light btn-lg me-2" asp-controller="Doctors" asp-action="Index">
-            <i class="fas fa-user-md me-2"></i>Find a Doctor
-        </a>
-        <a class="btn btn-outline-light btn-lg" href="#">
-            <i class="fas fa-calendar-check me-2"></i>Book Appointment
-        </a>
+                @foreach (var s in Model.Specialties)
+                {
+                    <a class="hc-dir-row" asp-controller="Doctors" asp-action="Index" asp-route-searchString="@s.Name">
+                        <span>
+                            <span class="nm">@s.Name</span>
+                        </span>
+                        <span class="num">@s.DoctorCount @(s.DoctorCount == 1 ? "doctor" : "doctors")</span>
+                        <span class="next @(s.IsToday ? "today" : "")">@s.NextLabel</span>
+                        <i class="fas fa-chevron-right chev"></i>
+                    </a>
+                }
+            </div>
+        }
     </div>
-</div>
+</section>
 
-<!-- Services/Features Section -->
-<div class="container mb-5">
-    <h2 class="text-center mb-5 fw-bold text-secondary">Why Choose HealthConnect?</h2>
-    <div class="row g-4">
-        <!-- Feature 1 -->
-        <div class="col-md-4">
-            <div class="card feature-card text-center p-4 h-100 shadow-sm">
-                <div class="card-body">
-                    <div class="icon-box">
-                        <i class="fas fa-video"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">Virtual Consultations</h5>
-                    <p class="card-text text-muted">Video call with certified doctors from the comfort of your home. No travel, no waiting rooms.</p>
-                </div>
-            </div>
+<!-- ═══════════ ASSURANCE ═══════════ -->
+<section class="hc-sec hc-sec-tight">
+    <div class="hc-wrap hc-assur">
+        <div class="hc-rv">
+            <p class="hc-eyebrow">Why HealthConnect</p>
+            <h2 class="hc-assur-title">Serious infrastructure, quietly running underneath.</h2>
+            <p class="hc-lede hc-assur-lede">
+                The technology should disappear. What's left is a doctor who has your history in front of them.
+            </p>
+            <ul class="hc-checks">
+                <li><span class="ck"><i class="fas fa-check"></i></span> Board-certified, credential-verified doctors</li>
+                <li><span class="ck"><i class="fas fa-check"></i></span> End-to-end encrypted records</li>
+                <li><span class="ck"><i class="fas fa-check"></i></span> Real-time availability, no double bookings</li>
+                <li><span class="ck"><i class="fas fa-check"></i></span> Transparent pricing shown before you book</li>
+                <li><span class="ck"><i class="fas fa-check"></i></span> Itemised invoices for every consultation</li>
+            </ul>
+            <a asp-controller="Account" asp-action="Register" class="hc-btn hc-btn-accent hc-btn-lg">
+                Create your account <i class="fas fa-arrow-right hc-ico-sm"></i>
+            </a>
         </div>
-        <!-- Feature 2 -->
-        <div class="col-md-4">
-            <div class="card feature-card text-center p-4 h-100 shadow-sm">
-                <div class="card-body">
-                    <div class="icon-box">
-                        <i class="fas fa-shield-alt"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">Secure Health Records</h5>
-                    <p class="card-text text-muted">Store your medical history, prescriptions, and reports securely in one place.</p>
-                </div>
-            </div>
-        </div>
-        <!-- Feature 3 -->
-        <div class="col-md-4">
-            <div class="card feature-card text-center p-4 h-100 shadow-sm">
-                <div class="card-body">
-                    <div class="icon-box">
-                        <i class="fas fa-robot"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">AI Diagnostics</h5>
-                    <p class="card-text text-muted">Get preliminary insights on your symptoms using our advanced AI technology.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- How it Works Section -->
-<div class="container mb-5">
-    <div class="row align-items-center">
-        <div class="col-md-6">
-            <img src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="img-fluid rounded shadow" alt="Doctor Consulting">
-        </div>
-        <div class="col-md-6 p-4">
-            <h2 class="fw-bold mb-4">How It Works</h2>
-            <div class="d-flex mb-3">
-                <div class="me-3 text-primary fs-4"><i class="fas fa-search"></i></div>
-                <div>
-                    <h5>1. Search for a Specialist</h5>
-                    <p class="text-muted">Browse through our network of qualified doctors by specialty or location.</p>
+        <div class="hc-rv hc-d1">
+            <div class="hc-panel">
+                <div class="hc-panel-h">At a glance</div>
+                <div class="hc-panel-grid" style="border-top:0">
+                    <div>
+                        <div class="t">Doctors</div>
+                        <div class="v">@Model.DoctorCount</div>
+                    </div>
+                    <div>
+                        <div class="t">Specialties</div>
+                        <div class="v">@Model.SpecialtyCount</div>
+                    </div>
+                    <div>
+                        <div class="t">Free today</div>
+                        <div class="v">@Model.AvailableTodayCount</div>
+                    </div>
                 </div>
-            </div>
-            <div class="d-flex mb-3">
-                <div class="me-3 text-primary fs-4"><i class="fas fa-calendar-alt"></i></div>
-                <div>
-                    <h5>2. Book an Appointment</h5>
-                    <p class="text-muted">Select a time slot that suits you. Immediate slots available.</p>
-                </div>
-            </div>
-            <div class="d-flex">
-                <div class="me-3 text-primary fs-4"><i class="fas fa-comments"></i></div>
-                <div>
-                    <h5>3. Consult Online</h5>
-                    <p class="text-muted">Connect via secure video call, chat, or audio. Get your prescription instantly.</p>
+                <div class="hc-gauge">
+                    <div class="big">
+                        @if (Model.AverageRating.HasValue)
+                        {
+                            @Model.AverageRating.Value.ToString("0.0")
+                            <span class="pct">/5</span>
+                        }
+                        else
+                        {
+                            <text>&mdash;</text>
+                        }
+                    </div>
+                    <div class="cap-t">
+                        @if (Model.ReviewCount > 0)
+                        {
+                            <text>Average rating from @Model.ReviewCount patient @(Model.ReviewCount == 1 ? "review" : "reviews")</text>
+                        }
+                        else
+                        {
+                            <text>No patient reviews yet</text>
+                        }
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+</section>
+
+<!-- ═══════════ STATS ═══════════ -->
+<section class="hc-sec hc-sec-stats">
+    <div class="hc-wrap">
+        <div class="hc-stats hc-rv">
+            <div class="hc-stat">
+                <div class="n">@Approx(Model.PatientCount)</div>
+                <div class="l">@(Model.PatientCount == 1 ? "Patient registered" : "Patients registered")</div>
+            </div>
+            <div class="hc-stat">
+                <div class="n">@Model.DoctorCount</div>
+                <div class="l">@(Model.DoctorCount == 1 ? "Doctor" : "Doctors")</div>
+            </div>
+            <div class="hc-stat">
+                <div class="n">@Model.SpecialtyCount</div>
+                <div class="l">@(Model.SpecialtyCount == 1 ? "Specialty" : "Specialties")</div>
+            </div>
+            <div class="hc-stat">
+                <div class="n">@Approx(Model.AppointmentCount)</div>
+                <div class="l">@(Model.AppointmentCount == 1 ? "Consultation booked" : "Consultations booked")</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════ CTA ═══════════ -->
+<div class="hc-wrap hc-cta-wrap">
+    <section class="hc-cta hc-rv">
+        <div>
+            <h2>Your next appointment is <em>two minutes</em> away.</h2>
+            <p>
+                @if (Model.AvailableTodayCount > 0)
+                {
+                    <text>
+                        @Model.AvailableTodayCount @(Model.AvailableTodayCount == 1 ? "doctor has" : "doctors have")
+                        slots free today. Create an account and book one.
+                    </text>
+                }
+                else
+                {
+                    <text>Create an account to browse doctors and book your first consultation.</text>
+                }
+            </p>
+        </div>
+        <div class="acts">
+            <a asp-controller="Account" asp-action="Register" class="hc-btn hc-btn-accent hc-btn-lg">Get started &mdash; it's free</a>
+            <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line hc-btn-lg">Browse doctors</a>
+        </div>
+    </section>
 </div>
+
+@section Scripts {
+    <script>
+        (function() {
+            var els = document.querySelectorAll('.hc-rv');
+
+            if (!('IntersectionObserver' in window)) {
+                els.forEach(function(el) { el.classList.add('hc-in'); });
+                return;
+            }
+
+            var io = new IntersectionObserver(function(entries) {
+                entries.forEach(function(e) {
+                    if (e.isIntersecting) {
+                        e.target.classList.add('hc-in');
+                        io.unobserve(e.target);
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+            els.forEach(function(el) { io.observe(el); });
+        })();
+    </script>
+}

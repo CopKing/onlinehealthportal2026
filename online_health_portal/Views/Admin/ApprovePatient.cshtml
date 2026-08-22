@@ -1,0 +1,63 @@
+﻿@model online_health_portal.Models.User
+
+@{
+    ViewData["Title"] = "Approve Patient";
+
+    var f = string.IsNullOrWhiteSpace(Model.FirstName) ? "" : Model.FirstName.Trim().Substring(0, 1);
+    var l = string.IsNullOrWhiteSpace(Model.LastName) ? "" : Model.LastName.Trim().Substring(0, 1);
+    var initials = (f + l).ToUpper();
+    if (string.IsNullOrEmpty(initials)) { initials = "PT"; }
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <a asp-action="PendingUsers" class="hc-back">
+            <i class="fas fa-arrow-left hc-ico-sm"></i> Pending approvals
+        </a>
+        <p class="hc-eyebrow" style="margin-top:22px">Patient account</p>
+        <h1 class="hc-page-title">Review this registration</h1>
+    </div>
+</section>
+
+<div class="hc-wrap hc-form-wrap">
+    <div class="hc-panel">
+        <div class="hc-panel-b">
+
+            <div class="hc-prof-head" style="padding-bottom:22px">
+                <div class="hc-prof-av" style="width:64px;height:64px;border-radius:16px;font-size:1.15rem">@initials</div>
+                <div>
+                    <h2 class="hc-doc-name" style="font-size:1.25rem">@Model.FirstName @Model.LastName</h2>
+                    <div class="hc-doc-spec">@Model.Email</div>
+                </div>
+            </div>
+
+            <div class="hc-facts" style="margin-top:22px">
+                <div class="hc-fact">
+                    <div class="t">Role</div>
+                    <div class="v">Patient</div>
+                </div>
+                <div class="hc-fact">
+                    <div class="t">Gender</div>
+                    <div class="v">@(string.IsNullOrWhiteSpace(Model.Gender) ? "Not stated" : Model.Gender)</div>
+                </div>
+            </div>
+
+            <p class="hc-help" style="margin-top:20px">
+                Approving creates the account and lets this patient sign in, book appointments
+                and upload medical records.
+            </p>
+
+            <form asp-action="ApprovePatient" method="post">
+                <input type="hidden" name="userId" value="@Model.UserId" />
+                <div class="hc-form-actions">
+                    <button type="submit" class="hc-btn hc-btn-accent hc-btn-lg">
+                        <i class="fas fa-check hc-ico-sm"></i> Approve account
+                    </button>
+                    <a asp-action="PendingUsers" class="hc-btn hc-btn-line hc-btn-lg">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

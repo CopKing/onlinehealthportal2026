@@ -1,0 +1,92 @@
+﻿@model IEnumerable<online_health_portal.Models.MedicalRecord>
+
+@{
+    ViewData["Title"] = "Medical Records";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var records = Model?.ToList() ?? new List<online_health_portal.Models.MedicalRecord>();
+    var pending = records.Count(r => r.ApprovalStatus == "Pending");
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Administration</p>
+            <h1>Patient health records</h1>
+            <p>Review and approve records submitted by clinicians.</p>
+        </div>
+    </div>
+</section>
+
+<div class="hc-wrap" style="padding-bottom:80px">
+
+    <div class="hc-toolbar">
+        <span class="hc-count">
+            <b>@records.Count</b> @(records.Count == 1 ? "record" : "records")
+            @if (pending > 0)
+            {
+                <text>&middot; <b>@pending</b> awaiting review</text>
+            }
+        </span>
+    </div>
+
+    @if (records.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-folder-open"></i></div>
+            <h3>No records in the queue</h3>
+            <p>Medical records submitted by doctors will appear here for approval.</p>
+        </div>
+    }
+    else
+    {
+        <div class="hc-panel">
+            <div class="hc-table-wrap">
+                <table class="hc-table">
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Diagnosis</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in records)
+                        {
+                            var status = string.IsNullOrWhiteSpace(item.ApprovalStatus) ? "Pending" : item.ApprovalStatus;
+                            var tag = "warn";
+                            if (status == "Approved") { tag = "ok"; }
+                            else if (status == "Rejected") { tag = "bad"; }
+
+                            <tr>
+                                <td class="c-strong">@item.Patient?.FirstName @item.Patient?.LastName</td>
+                                <td>Dr. @item.Doctor?.FirstName @item.Doctor?.LastName</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.Diagnosis) ? "—" : item.Diagnosis)</td>
+                                <td class="c-date">@(item.RecordDate.HasValue ? item.RecordDate.Value.ToString("dd MMM yyyy") : "—")</td>
+                                <td><span class="hc-tag @tag">@status</span></td>
+                                <td>
+                                    <div class="hc-acts">
+                                        @if (status == "Pending")
+                                        {
+                                            <form asp-action="ApproveRecord" method="post" class="hc-inline-form">
+                                                <input type="hidden" name="id" value="@item.RecordId" />
+                                                <button type="submit" class="hc-btn hc-btn-accent hc-btn-sm">
+                                                    <i class="fas fa-check hc-ico-sm"></i> Approve
+                                                </button>
+                                            </form>
+                                        }
+                                        <a asp-action="EditRecord" asp-route-id="@item.RecordId" class="hc-mini">Edit</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

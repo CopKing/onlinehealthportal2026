@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Already reviewed";
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<div class="hc-wrap hc-form-wrap" style="padding-top:60px">
+    <div class="hc-panel">
+        <div class="hc-panel-b">
+            <div class="hc-auth-done">
+                <div class="ico" style="background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)">
+                    <i class="fas fa-star"></i>
+                </div>
+                <h2>You've already reviewed this visit</h2>
+                <p>
+                    Each appointment can be rated once, which keeps a doctor's average
+                    honest. Your original review is still on their profile.
+                </p>
+                <div class="hc-next-steps" style="justify-content:center">
+                    <a asp-controller="Appointments" asp-action="Index" class="hc-btn hc-btn-accent">
+                        Back to appointments <i class="fas fa-arrow-right hc-ico-sm"></i>
+                    </a>
+                    <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line">
+                        Browse doctors
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

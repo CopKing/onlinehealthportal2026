@@ -1,0 +1,188 @@
+﻿@model online_health_portal.Models.Prescription
+
+@{
+    ViewData["Title"] = $"Prescription #{Model.PrescriptionId}";
+
+    var role = ViewBag.Role as string ?? "";
+    var patient = Model.Patient;
+    var doctor = Model.Doctor;
+
+    var meds = Model.PrescriptionMedicines?
+        .OrderBy(m => m.PmId)
+        .ToList() ?? new List<online_health_portal.Models.PrescriptionMedicine>();
+
+    // Age is far more useful to a pharmacist than a date of birth
+    var dob = patient?.Dob;
+    int? age = null;
+    if (dob.HasValue)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var years = today.Year - dob.Value.Year;
+        if (dob.Value > today.AddYears(-years)) { years--; }   // birthday hasn't landed yet this year
+        if (years >= 0 && years < 130) { age = years; }
+    }
+
+    // Age · gender · blood group, skipping whatever isn't on file
+    var gender = patient?.Gender;
+    var bloodGroup = patient?.BloodGroup;
+
+    var bits = new List<string>();
+    if (age.HasValue) { bits.Add($"{age} yrs"); }
+    if (!string.IsNullOrWhiteSpace(gender)) { bits.Add(gender); }
+    if (!string.IsNullOrWhiteSpace(bloodGroup)) { bits.Add(bloodGroup); }
+    var demographics = string.Join(" · ", bits);
+
+    var backController = role == "DOCTOR" ? "DoctorDashboard" : "Appointments";
+    var backLabel = role == "DOCTOR" ? "Back to dashboard" : "All appointments";
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <a asp-controller="@backController" asp-action="Index" class="hc-back">
+            <i class="fas fa-arrow-left hc-ico-sm"></i> @backLabel
+        </a>
+    </div>
+</section>
+
+<div class="hc-wrap hc-form-wrap">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="hc-alert ok"><i class="fas fa-check"></i><span>@TempData["Success"]</span></div>
+    }
+
+    <!-- ═══════════ PRESCRIPTION DOCUMENT ═══════════ -->
+    <div class="hc-rx" id="rxDoc">
+
+        <div class="hc-rx-head">
+            <div>
+                <div class="hc-inv-brand">
+                    <span class="hc-auth-mark"><i class="fas fa-heartbeat"></i></span>
+                    HealthConnect
+                </div>
+                <p class="hc-inv-org">123 Medical Center Dr, NY &middot; support@@healthconnect.com</p>
+            </div>
+            <div class="hc-rx-no">
+                <div class="hc-rx-symbol" aria-hidden="true">&#8478;</div>
+                <div class="k">Prescription</div>
+                <div class="v">#@Model.PrescriptionId</div>
+            </div>
+        </div>
+
+        <!-- ── Who it's for, who wrote it, when ── -->
+        <div class="hc-inv-meta">
+            <div class="hc-inv-block">
+                <div class="k">Patient</div>
+                <div class="v">@patient?.FirstName @patient?.LastName</div>
+                @if (!string.IsNullOrEmpty(demographics))
+                {
+                    <div class="s">@demographics</div>
+                }
+            </div>
+
+            <div class="hc-inv-block">
+                <div class="k">Prescribed by</div>
+                @if (doctor != null)
+                {
+                    <div class="v">Dr. @doctor.FirstName @doctor.LastName</div>
+                    <div class="s">
+                        @doctor.Specialization
+                        @if (!string.IsNullOrWhiteSpace(doctor.Qualification))
+                        {
+                            <text> &middot; @doctor.Qualification</text>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="v">&mdash;</div>
+                }
+            </div>
+
+            <div class="hc-inv-block">
+                <div class="k">Issued</div>
+                <div class="v mono">
+                    @(Model.CreatedAt.HasValue ? Model.CreatedAt.Value.ToString("dd MMM yyyy") : "—")
+                </div>
+                @if (Model.CreatedAt.HasValue)
+                {
+                    <div class="s mono">@Model.CreatedAt.Value.ToString("HH:mm")</div>
+                }
+            </div>
+        </div>
+
+        <!-- ── Medicines ── -->
+        <h2 class="hc-rx-h">Medication</h2>
+
+        @if (meds.Count == 0)
+        {
+            <p class="hc-rx-none">No medicines were listed on this prescription.</p>
+        }
+        else
+        {
+            <ol class="hc-rx-list">
+                @foreach (var med in meds)
+                {
+                    <li class="hc-rx-med">
+                        <div class="hc-rx-name">@med.MedicineName</div>
+                        <div class="hc-rx-facts">
+                            <div class="hc-rx-fact">
+                                <span class="k">Dose</span>
+                                <span class="v">@(string.IsNullOrWhiteSpace(med.Dosage) ? "—" : med.Dosage)</span>
+                            </div>
+                            <div class="hc-rx-fact">
+                                <span class="k">How often</span>
+                                <span class="v">@(string.IsNullOrWhiteSpace(med.Frequency) ? "—" : med.Frequency)</span>
+                            </div>
+                            <div class="hc-rx-fact">
+                                <span class="k">For how long</span>
+                                <span class="v">@(string.IsNullOrWhiteSpace(med.Duration) ? "—" : med.Duration)</span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+
+        <!-- ── Notes ── -->
+        @if (!string.IsNullOrWhiteSpace(Model.Notes))
+        {
+            <div class="hc-rx-notes">
+                <div class="k">Notes from your doctor</div>
+                <p>@Model.Notes</p>
+            </div>
+        }
+
+        <!-- ── Signature ── -->
+        <div class="hc-rx-sign">
+            <div class="line"></div>
+            <div class="who">
+                @if (doctor != null)
+                {
+                    <text>Dr. @doctor.FirstName @doctor.LastName</text>
+                }
+                else
+                {
+                    <text>Prescribing clinician</text>
+                }
+            </div>
+            <div class="sub">Issued electronically &mdash; no wet signature required</div>
+        </div>
+
+        <p class="hc-inv-foot">
+            Take this exactly as written. Finish the full course even if you feel better sooner.
+            If you get a reaction you weren't warned about, stop and contact your doctor.
+            This prescription is for @patient?.FirstName @patient?.LastName only &mdash; never share medication.
+        </p>
+    </div>
+
+    <!-- ═══════════ ACTIONS ═══════════ -->
+    <div class="hc-form-actions hc-noprint">
+        <button type="button" class="hc-btn hc-btn-line hc-btn-lg" onclick="window.print()">
+            <i class="fas fa-print hc-ico-sm"></i> Print
+        </button>
+        <a asp-controller="@backController" asp-action="Index" class="hc-btn hc-btn-line hc-btn-lg">@backLabel</a>
+    </div>
+</div>

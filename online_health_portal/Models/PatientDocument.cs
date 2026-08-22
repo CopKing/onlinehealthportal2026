@@ -10,26 +10,24 @@ namespace online_health_portal.Models;
 public partial class PatientDocument
 {
     [Key]
-    [Column("document_id")]
+    [Column("DocumentId")] // FIX: Database is PascalCase
     public int DocumentId { get; set; }
 
-    [Column("patient_id")]
+    [Column("PatientId")] // FIX: Database is PascalCase
     public int? PatientId { get; set; }
 
-    [Column("record_id")]
+    [Column("RecordId")] // FIX: Database is PascalCase
     public int? RecordId { get; set; }
 
-    [Column("file_name")]
+    [Column("FileName")] // FIX: Database is PascalCase
     [StringLength(255)]
-    [Unicode(false)]
     public string FileName { get; set; } = null!;
 
-    [Column("file_path")]
+    [Column("FilePath")] // FIX: Database is PascalCase
     [StringLength(255)]
-    [Unicode(false)]
     public string FilePath { get; set; } = null!;
 
-    [Column("uploaded_at", TypeName = "datetime")]
+    [Column("UploadedAt")] // FIX: Database is PascalCase
     public DateTime? UploadedAt { get; set; }
 
     [ForeignKey("PatientId")]

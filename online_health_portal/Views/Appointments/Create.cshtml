@@ -1,0 +1,238 @@
+﻿@model online_health_portal.Models.Appointment
+
+@{
+    ViewData["Title"] = "Book Appointment";
+
+    var bookable = ViewBag.BookableDoctors as List<online_health_portal.Models.Doctor>
+                   ?? new List<online_health_portal.Models.Doctor>();
+    var preId = ViewBag.PreSelectedDoctorId as int?;
+    var slotMinutes = ViewBag.SlotMinutes as int? ?? 30;
+    var minDate = ViewBag.MinDate as string;
+    var maxDate = ViewBag.MaxDate as string;
+
+    // Pull this out here — Razor can't parse ViewData["x"] inside a
+    // double-quoted attribute, because the inner quotes end the attribute.
+    var patientList = ViewData["PatientId"] as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <a asp-action="Index" class="hc-back">
+            <i class="fas fa-arrow-left hc-ico-sm"></i> All appointments
+        </a>
+        <p class="hc-eyebrow" style="margin-top:22px">New booking</p>
+        <h1 class="hc-page-title">Book an appointment</h1>
+        <p class="hc-page-sub">Pick a doctor and a date, then choose from the times they're actually free.</p>
+    </div>
+</section>
+
+<div class="hc-wrap hc-form-wrap">
+
+    @if (ViewBag.DoctorHasNoHours == true)
+    {
+        <div class="hc-alert bad">
+            <i class="fas fa-circle-exclamation"></i>
+            <span>That doctor hasn't published any working hours yet, so they can't be booked. Pick another below.</span>
+        </div>
+    }
+
+    @if (bookable.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-calendar-xmark"></i></div>
+            <h3>No doctors are bookable yet</h3>
+            <p>Appointments open up once doctors publish their working hours.</p>
+            <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-line">
+                Browse doctors <i class="fas fa-arrow-right hc-ico-sm"></i>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="hc-panel">
+            <div class="hc-panel-b">
+                <form asp-action="Create" enctype="multipart/form-data" method="post" id="bookForm">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    @if (ViewBag.IsPatient != true)
+                    {
+                        <div class="hc-field">
+                            <label asp-for="PatientId" class="hc-label">Patient</label>
+                            <select asp-for="PatientId" class="hc-select" asp-items="patientList">
+                                <option value="">Select a patient</option>
+                            </select>
+                            <span asp-validation-for="PatientId" class="hc-err"></span>
+                        </div>
+                    }
+
+                    <!-- ── 1. Doctor ── -->
+                    <div class="hc-field">
+                        <label asp-for="DoctorId" class="hc-label">1 &middot; Doctor</label>
+                        <select asp-for="DoctorId" class="hc-select" id="doctorSelect">
+                            <option value="">Select a doctor</option>
+                            @foreach (var d in bookable)
+                            {
+                                <option value="@d.DoctorId" selected="@(preId == d.DoctorId)">
+                                    Dr. @d.FirstName @d.LastName — @d.Specialization
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="DoctorId" class="hc-err"></span>
+                    </div>
+
+                    <!-- ── 2. Date ── -->
+                    <div class="hc-field">
+                        <label asp-for="AppointmentDate" class="hc-label">2 &middot; Date</label>
+                        <input asp-for="AppointmentDate" class="hc-input" type="date"
+                               id="dateInput" min="@minDate" max="@maxDate" />
+                        <span asp-validation-for="AppointmentDate" class="hc-err"></span>
+                    </div>
+
+                    <!-- ── 3. Slot ── -->
+                    <div class="hc-field">
+                        <label class="hc-label">3 &middot; Time</label>
+
+                        @* The real value posted. The chips below just set it. *@
+                        <input asp-for="StartTime" type="hidden" id="startTimeInput" />
+
+                        <div class="hc-slotpick" id="slotArea">
+                            <p class="hc-pickhint">Choose a doctor and a date to see available times.</p>
+                        </div>
+
+                        <span asp-validation-for="StartTime" class="hc-err"></span>
+                    </div>
+
+                    <!-- ── 4. Type ── -->
+                    <div class="hc-field">
+                        <label asp-for="ConsultationType" class="hc-label">4 &middot; Consultation type</label>
+                        <select asp-for="ConsultationType" class="hc-select">
+                            <option value="Video">Video call</option>
+                            <option value="Audio">Audio call</option>
+                            <option value="Chat">Chat</option>
+                        </select>
+                        <span asp-validation-for="ConsultationType" class="hc-err"></span>
+                    </div>
+
+                    <div class="hc-field">
+                        <label class="hc-label" for="medicalFile">Attach a medical record</label>
+                        <input type="file" id="medicalFile" name="medicalFile" class="hc-file" />
+                        <span class="hc-help">Optional &mdash; X-rays, lab reports or previous prescriptions for the doctor to review.</span>
+                    </div>
+
+                    <div class="hc-form-actions">
+                        <button type="submit" class="hc-btn hc-btn-accent hc-btn-lg" id="submitBtn" disabled>
+                            Confirm booking <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        </button>
+                        <a asp-action="Index" class="hc-btn hc-btn-line hc-btn-lg">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <p class="hc-help" style="margin-top:16px">
+            Appointments are @slotMinutes minutes. An invoice is created when you book, payable on your billing page.
+        </p>
+    }
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        (function() {
+            var doctorSel = document.getElementById('doctorSelect');
+            var dateInput = document.getElementById('dateInput');
+            var slotArea = document.getElementById('slotArea');
+            var startInput = document.getElementById('startTimeInput');
+            var submitBtn = document.getElementById('submitBtn');
+
+            if (!doctorSel || !dateInput || !slotArea) { return; }
+
+            function hint(text) {
+                slotArea.innerHTML = '<p class="hc-pickhint">' + text + '</p>';
+            }
+
+            function setChosen(value) {
+                startInput.value = value || '';
+                submitBtn.disabled = !value;
+            }
+
+            async function load() {
+                setChosen('');
+
+                var doctorId = doctorSel.value;
+                var date = dateInput.value;
+
+                if (!doctorId || !date) {
+                    hint('Choose a doctor and a date to see available times.');
+                    return;
+                }
+
+                hint('Checking availability…');
+
+                try {
+                    var res = await fetch('/Appointments/Slots?doctorId=' + encodeURIComponent(doctorId)
+                        + '&date=' + encodeURIComponent(date));
+                    if (!res.ok) { hint('Could not load times. Please try again.'); return; }
+
+                    var data = await res.json();
+
+                    if (!data.ok) {
+                        hint(data.reason === 'past'
+                            ? 'That date has already passed.'
+                            : 'Please pick a valid date.');
+                        return;
+                    }
+
+                    if (!data.slots.length) {
+                        // Distinguishing these two matters — "fully booked" means try
+                        // another day, "doesn't work" means try a different weekday.
+                        hint(data.worksThatDay
+                            ? 'Fully booked on this date. Try another day.'
+                            : 'This doctor doesn\'t work on ' + data.day + 's. Try another date.');
+                        return;
+                    }
+
+                    slotArea.innerHTML = '';
+                    var grid = document.createElement('div');
+                    grid.className = 'hc-pickgrid';
+
+                    data.slots.forEach(function(t) {
+                        var b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'hc-pickslot';
+                        b.textContent = t;
+                        b.addEventListener('click', function() {
+                            grid.querySelectorAll('.hc-pickslot').forEach(function(x) {
+                                x.classList.remove('on');
+                            });
+                            b.classList.add('on');
+                            setChosen(t);
+                        });
+                        grid.appendChild(b);
+                    });
+
+                    slotArea.appendChild(grid);
+
+                    var note = document.createElement('p');
+                    note.className = 'hc-pickhint';
+                    note.textContent = data.slots.length + ' slot'
+                        + (data.slots.length === 1 ? '' : 's') + ' available';
+                    slotArea.appendChild(note);
+
+                } catch (e) {
+                    hint('Could not load times. Please check your connection.');
+                }
+            }
+
+            doctorSel.addEventListener('change', load);
+            dateInput.addEventListener('change', load);
+
+            // Restore state if the server bounced the form back
+            if (doctorSel.value && dateInput.value) { load(); }
+        })();
+    </script>
+}

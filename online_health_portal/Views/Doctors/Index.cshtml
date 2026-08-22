@@ -1,52 +1,163 @@
 ﻿@model IEnumerable<online_health_portal.Models.Doctor>
 
 @{
-    ViewData["Title"] = "Manage Doctors";
+    ViewData["Title"] = "Find a Doctor";
+    var userRole = Context.Session.GetString("UserRole");
+    var currentFilter = ViewData["CurrentFilter"] as string;
+    var results = Model?.ToList() ?? new List<online_health_portal.Models.Doctor>();
 }
 
-<div class="container mt-4">
-    <div class="row mb-3">
-        <div class="col-md-6">
-            <h2>Doctors List</h2>
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<!-- ═══════════ PAGE HEAD ═══════════ -->
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Directory</p>
+            <h1>Find your doctor.</h1>
+            <p>Browse verified specialists, compare fees and experience, and book in a couple of minutes.</p>
         </div>
-        <div class="col-md-6 text-end">
-            <a asp-action="Create" class="btn btn-primary">
-                <i class="bi bi-plus-circle"></i> Create New Doctor
+        @if (userRole == "ADMIN")
+        {
+            <div>
+                <a asp-action="Create" class="hc-btn hc-btn-accent">
+                    <i class="fas fa-plus hc-ico-sm"></i> Add doctor
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="hc-wrap">
+
+    <!-- ═══════════ TOOLBAR ═══════════ -->
+    <div class="hc-toolbar">
+        <form class="hc-search" asp-action="Index" method="get">
+            <i class="fas fa-search hc-ico"></i>
+            <input type="text" name="searchString" value="@currentFilter"
+                   aria-label="Search by name, specialization or location"
+                   placeholder="Search by name, specialization or location" />
+            <button type="submit" class="hc-btn hc-btn-accent">Search</button>
+        </form>
+
+        <span class="hc-count">
+            <b>@results.Count</b> @(results.Count == 1 ? "doctor" : "doctors")
+            @if (!string.IsNullOrWhiteSpace(currentFilter))
+            {
+                <text>&middot; matching &ldquo;@currentFilter&rdquo;</text>
+            }
+        </span>
+
+        @if (!string.IsNullOrWhiteSpace(currentFilter))
+        {
+            <a asp-action="Index" class="hc-chip-clear">
+                <i class="fas fa-times"></i> Clear
             </a>
-        </div>
+        }
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-striped table-bordered table-hover table-sm">
-            <thead class="table-dark">
-                <tr>
-                    <th>@Html.DisplayNameFor(model => model.FirstName)</th>
-                    <th>@Html.DisplayNameFor(model => model.LastName)</th>
-                    <th>@Html.DisplayNameFor(model => model.Specialization)</th>
-                    <th>@Html.DisplayNameFor(model => model.Phone)</th>
-                    <th>@Html.DisplayNameFor(model => model.ConsultationFee)</th>
-                    <th style="width: 150px;">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
+    <!-- ═══════════ ROSTER ═══════════ -->
+    @if (results.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-user-md"></i></div>
+            @if (!string.IsNullOrWhiteSpace(currentFilter))
+            {
+                <h3>No doctors match &ldquo;@currentFilter&rdquo;</h3>
+                <p>Try a broader term &mdash; a specialty like &ldquo;Cardiology&rdquo;, or just a city name.</p>
+                <a asp-action="Index" class="hc-btn hc-btn-line">
+                    Show all doctors <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            }
+            else
+            {
+                <h3>No doctors listed yet</h3>
+                <p>Once doctors are added to the directory they'll appear here with live availability.</p>
+                @if (userRole == "ADMIN")
                 {
-                    <tr>
-                        <td>@Html.DisplayFor(modelItem => item.FirstName)</td>
-                        <td>@Html.DisplayFor(modelItem => item.LastName)</td>
-                        <td>@Html.DisplayFor(modelItem => item.Specialization)</td>
-                        <td>@Html.DisplayFor(modelItem => item.Phone)</td>
-                        <td>@Html.DisplayFor(modelItem => item.ConsultationFee)</td>
-                        <td>
-                            <div class="btn-group btn-group-sm" role="group">
-                                <a asp-action="Edit" asp-route-id="@item.DoctorId" class="btn btn-warning">Edit</a>
-                                <a asp-action="Details" asp-route-id="@item.DoctorId" class="btn btn-info">View</a>
-                                <a asp-action="Delete" asp-route-id="@item.DoctorId" class="btn btn-danger">Delete</a>
-                            </div>
-                        </td>
-                    </tr>
+                    <a asp-action="Create" class="hc-btn hc-btn-accent">
+                        Add the first doctor <i class="fas fa-arrow-right hc-ico-sm"></i>
+                    </a>
                 }
-            </tbody>
-        </table>
-    </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="hc-roster">
+            <div class="hc-roster-h">
+                <span></span>
+                <span>Doctor</span>
+                <span>Rating</span>
+                <span>Fee</span>
+                <span></span>
+            </div>
+
+            @foreach (var item in results)
+            {
+                var first = string.IsNullOrWhiteSpace(item.FirstName) ? "" : item.FirstName.Trim().Substring(0, 1);
+                var last = string.IsNullOrWhiteSpace(item.LastName) ? "" : item.LastName.Trim().Substring(0, 1);
+                var initials = (first + last).ToUpper();
+                if (string.IsNullOrEmpty(initials)) { initials = "DR"; }
+
+                <div class="hc-doc">
+                    <div class="hc-doc-av">@initials</div>
+
+                    <div class="hc-doc-id">
+                        <div class="hc-doc-name">Dr. @item.FirstName @item.LastName</div>
+                        <div class="hc-doc-spec">@item.Specialization</div>
+                        <div class="hc-doc-meta">
+                            @if (!string.IsNullOrWhiteSpace(item.Location))
+                            {
+                                <span><i class="fas fa-map-marker-alt"></i> @item.Location</span>
+                            }
+                            <span><i class="fas fa-briefcase"></i> @item.ExperienceYears yrs experience</span>
+                        </div>
+                    </div>
+
+                    <div class="hc-doc-rate">
+                        @if (item.Rating > 0)
+                        {
+                            <span class="stars">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    if (i <= Math.Round(item.Rating.Value))
+                                    {
+                                        <i class="fas fa-star"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="far fa-star"></i>
+                                    }
+                                }
+                            </span>
+                            <span class="cnt">@item.Rating?.ToString("0.0")</span>
+                        }
+                        else
+                        {
+                            <span class="none">Not rated</span>
+                        }
+                    </div>
+
+                    <div class="hc-doc-fee">
+                        $@item.ConsultationFee
+                        <small>per session</small>
+                    </div>
+
+                    <div class="hc-doc-act">
+                        <a asp-action="Details" asp-route-id="@item.DoctorId" class="hc-btn hc-btn-line">
+                            View profile <i class="fas fa-arrow-right hc-ico-sm"></i>
+                        </a>
+                        @if (userRole == "ADMIN")
+                        {
+                            <div class="hc-doc-admin">
+                                <a asp-action="Edit" asp-route-id="@item.DoctorId">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@item.DoctorId" class="danger">Delete</a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
 </div>

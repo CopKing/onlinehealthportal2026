@@ -1,39 +1,40 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations.Schema; // Required for attributes
 
-namespace online_health_portal.Models;
-
-[Table("ai_diagnostics")]
-public partial class AiDiagnostic
+namespace online_health_portal.Models
 {
-    [Key]
-    [Column("diagnosis_id")]
-    public int DiagnosisId { get; set; }
+    [Table("ai_diagnostics")] // Maps C# class to SQL table name
+    public partial class AiDiagnostic
+    {
+        // Database column is [DiagnosisId]
+        [Column("DiagnosisId")]
+        public int AiDiagnosticId { get; set; }
 
-    [Column("patient_id")]
-    public int? PatientId { get; set; }
+        // Database column is [PatientId]
+        [Column("PatientId")]
+        public int? PatientId { get; set; }
 
-    [Column("symptom_text", TypeName = "text")]
-    public string SymptomText { get; set; } = null!;
+        // Database column is [SymptomText]
+        [Column("SymptomText")]
+        public string SymptomText { get; set; } = null!;
 
-    [Column("predicted_condition")]
-    [StringLength(255)]
-    [Unicode(false)]
-    public string? PredictedCondition { get; set; }
+        // Database column is [PredictedCondition]
+        [Column("PredictedCondition")]
+        public string? PredictedCondition { get; set; }
 
-    [Column("confidence_score", TypeName = "decimal(5, 2)")]
-    public decimal? ConfidenceScore { get; set; }
+        // Database column is [ConfidenceScore]
+        [Column("ConfidenceScore")]
+        public decimal? ConfidenceScore { get; set; }
 
-    [Column("recommendation", TypeName = "text")]
-    public string? Recommendation { get; set; }
+        // Database column is [recommendation] (lowercase in your SQL script)
+        [Column("recommendation")]
+        public string? Recommendation { get; set; }
 
-    [Column("created_at", TypeName = "datetime")]
-    public DateTime? CreatedAt { get; set; }
+        // Database column is [CreatedAt]
+        [Column("CreatedAt")]
+        public DateTime? CreatedAt { get; set; }
 
-    [ForeignKey("PatientId")]
-    [InverseProperty("AiDiagnostics")]
-    public virtual Patient? Patient { get; set; }
+        public virtual Patient? Patient { get; set; }
+    }
 }

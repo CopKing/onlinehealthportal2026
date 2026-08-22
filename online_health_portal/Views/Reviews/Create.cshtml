@@ -1,0 +1,141 @@
+﻿@{
+    ViewData["Title"] = "Rate your doctor";
+
+    var doctorName = ViewBag.DoctorName as string ?? "your doctor";
+    var specialization = ViewBag.Specialization as string;
+    var apptDate = ViewBag.AppointmentDate as DateOnly?;
+
+    var parts = doctorName.Replace("Dr. ", "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length >= 2
+        ? $"{parts[0][0]}{parts[1][0]}".ToUpper()
+        : (parts.Length == 1 ? parts[0].Substring(0, 1).ToUpper() : "DR");
+
+    var labels = new[] { "", "Poor", "Fair", "Good", "Very good", "Excellent" };
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <a asp-controller="Appointments" asp-action="Index" class="hc-back">
+            <i class="fas fa-arrow-left hc-ico-sm"></i> All appointments
+        </a>
+        <p class="hc-eyebrow" style="margin-top:22px">Feedback</p>
+        <h1 class="hc-page-title">How was your consultation?</h1>
+        <p class="hc-page-sub">Your rating helps other patients choose. It's shown publicly on the doctor's profile.</p>
+    </div>
+</section>
+
+<div class="hc-wrap hc-form-wrap">
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="hc-alert bad">
+            <i class="fas fa-circle-exclamation"></i><span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="hc-panel">
+        <div class="hc-panel-b">
+
+            <!-- Who you're rating -->
+            <div class="hc-prof-head" style="padding-bottom:22px">
+                <div class="hc-prof-av" style="width:56px;height:56px;border-radius:15px;font-size:1.05rem">@initials</div>
+                <div>
+                    <h2 class="hc-doc-name" style="font-size:1.15rem">@doctorName</h2>
+                    <div class="hc-doc-spec">
+                        @specialization
+                        @if (apptDate.HasValue)
+                        {
+                            <text>&middot; @apptDate.Value.ToString("dd MMM yyyy")</text>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <form asp-action="Create" method="post" id="reviewForm">
+                <input type="hidden" name="AppointmentId" value="@ViewBag.AppointmentId" />
+                <input type="hidden" name="DoctorId" value="@ViewBag.DoctorId" />
+
+                <div class="hc-field" style="margin-top:24px">
+                    <label class="hc-label" id="ratingLabel">Your rating</label>
+
+                    @* Radios rather than a select: keyboard and screen readers get a
+                       proper group for free, and the stars are just styled labels. *@
+                    <fieldset class="hc-starpick" id="starPick" aria-labelledby="ratingLabel">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <input type="radio" name="Rating" id="star@(i)" value="@i" required />
+                            <label for="star@(i)" title="@labels[i]">
+                                <i class="fas fa-star"></i>
+                                <span class="sr">@i @(i == 1 ? "star" : "stars") &mdash; @labels[i]</span>
+                            </label>
+                        }
+                    </fieldset>
+
+                    <p class="hc-star-read" id="starRead">Tap a star to rate</p>
+                </div>
+
+                <div class="hc-field">
+                    <label class="hc-label" for="Comment">Your comment <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+                    <textarea id="Comment" name="Comment" class="hc-textarea" rows="4"
+                              maxlength="1000"
+                              placeholder="What went well? Was the doctor easy to talk to? Anything another patient should know?"></textarea>
+                    <span class="hc-help">Please don't include personal medical details &mdash; reviews are public.</span>
+                </div>
+
+                <div class="hc-form-actions">
+                    @* Deliberately not disabled: the radios carry `required`, so the browser
+                       blocks an empty submit on its own and the form still works end-to-end
+                       if the script never runs. *@
+                    <button type="submit" class="hc-btn hc-btn-accent hc-btn-lg" id="submitBtn">
+                        Submit review <i class="fas fa-arrow-right hc-ico-sm"></i>
+                    </button>
+                    <a asp-controller="Appointments" asp-action="Index" class="hc-btn hc-btn-line hc-btn-lg">Not now</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var pick = document.getElementById('starPick');
+            var read = document.getElementById('starRead');
+            if (!pick || !read) { return; }
+
+            var words = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+            var labels = pick.querySelectorAll('label');
+
+            function setRead(n, provisional) {
+                read.textContent = n ? (n + ' — ' + words[n]) : 'Tap a star to rate';
+                read.classList.toggle('set', !!n && !provisional);
+            }
+
+            // Hover preview, cleared on leave so it can't be mistaken for the choice
+            labels.forEach(function (lb, idx) {
+                lb.addEventListener('mouseenter', function () {
+                    pick.setAttribute('data-hover', idx + 1);
+                    setRead(idx + 1, true);
+                });
+            });
+
+            pick.addEventListener('mouseleave', function () {
+                pick.removeAttribute('data-hover');
+                var chosen = pick.querySelector('input:checked');
+                setRead(chosen ? +chosen.value : 0, false);
+            });
+
+            pick.addEventListener('change', function (e) {
+                if (e.target.name !== 'Rating') { return; }
+                pick.setAttribute('data-val', e.target.value);
+                setRead(+e.target.value, false);
+            });
+
+            // Server bounced the form back with a rating already chosen
+            var pre = pick.querySelector('input:checked');
+            if (pre) { pick.setAttribute('data-val', pre.value); setRead(+pre.value, false); }
+        })();
+    </script>
+}

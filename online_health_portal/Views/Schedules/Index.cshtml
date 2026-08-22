@@ -1,0 +1,172 @@
+@model IEnumerable<online_health_portal.Models.DoctorSchedule>
+
+@{
+    ViewData["Title"] = "My Working Hours";
+    var doctor = ViewBag.Doctor as online_health_portal.Models.Doctor;
+    var rows = Model?.ToList() ?? new List<online_health_portal.Models.DoctorSchedule>();
+    var days = online_health_portal.Controllers.SchedulesController.Days;
+    var slotMinutes = online_health_portal.Controllers.AppointmentsController.SlotMinutes;
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Availability</p>
+            <h1>Working hours</h1>
+            <p>
+                Patients can only book inside these hours. Each window is split into
+                @slotMinutes-minute appointments automatically.
+            </p>
+        </div>
+        @if (doctor != null)
+        {
+            <div>
+                <a asp-controller="Doctors" asp-action="Details" asp-route-id="@doctor.DoctorId" class="hc-btn hc-btn-line">
+                    View my profile <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="hc-wrap" style="padding-bottom:80px">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="hc-alert ok">
+            <i class="fas fa-check"></i><span>@TempData["Success"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="hc-alert bad">
+            <i class="fas fa-circle-exclamation"></i><span>@TempData["Error"]</span>
+        </div>
+    }
+
+    @if (rows.Count == 0)
+    {
+        <div class="hc-alert info">
+            <i class="fas fa-circle-info"></i>
+            <span>
+                <strong>You have no hours set, so nobody can book you.</strong>
+                Add a block below &mdash; most doctors start with the Mon&ndash;Fri shortcut.
+            </span>
+        </div>
+    }
+
+    <div class="hc-dash-grid rev">
+
+        <!-- ═══════════ WEEK ═══════════ -->
+        <div class="hc-panel">
+            <div class="hc-panel-h">Your week</div>
+
+            <div class="hc-week">
+                @foreach (var day in days)
+                {
+                    var forDay = rows.Where(r => (r.AvailableDay ?? "").Trim() == day).ToList();
+
+                    <div class="hc-week-row @(forDay.Count == 0 ? "off" : "")">
+                        <div class="hc-week-day">@day</div>
+
+                        <div class="hc-week-slots">
+                            @if (forDay.Count == 0)
+                            {
+                                <span class="hc-week-none">Not working</span>
+                            }
+                            else
+                            {
+                                foreach (var s in forDay)
+                                {
+                                    var mins = (s.StartTime.HasValue && s.EndTime.HasValue)
+                                        ? (int)(s.EndTime.Value - s.StartTime.Value).TotalMinutes
+                                        : 0;
+                                    var count = mins / slotMinutes;
+
+                                    <span class="hc-window">
+                                        <span class="t">@(s.StartTime?.ToString("HH\\:mm")) &ndash; @(s.EndTime?.ToString("HH\\:mm"))</span>
+                                        <span class="c">@count slots</span>
+                                        <form asp-action="Delete" method="post" class="hc-inline-form">
+                                            <input type="hidden" name="scheduleId" value="@s.ScheduleId" />
+                                            <button type="submit" class="hc-window-x" title="Remove these hours"
+                                                    aria-label="Remove @day @(s.StartTime?.ToString("HH\\:mm"))">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
+                                    </span>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- ═══════════ ADD ═══════════ -->
+        <div class="hc-dash-col">
+
+            <div class="hc-panel">
+                <div class="hc-panel-h">Add hours</div>
+                <div class="hc-panel-b">
+                    <form asp-action="Add" method="post">
+                        <input type="hidden" name="doctorId" value="@doctor?.DoctorId" />
+
+                        <div class="hc-field">
+                            <label class="hc-label" for="availableDay">Day</label>
+                            <select id="availableDay" name="availableDay" class="hc-select">
+                                @foreach (var d in days)
+                                {
+                                    <option value="@d">@d</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="hc-field-row">
+                            <div class="hc-field">
+                                <label class="hc-label" for="startTime">From</label>
+                                <input type="time" id="startTime" name="startTime" class="hc-input" value="09:00" required />
+                            </div>
+                            <div class="hc-field">
+                                <label class="hc-label" for="endTime">To</label>
+                                <input type="time" id="endTime" name="endTime" class="hc-input" value="17:00" required />
+                            </div>
+                        </div>
+
+                        <div class="hc-form-actions">
+                            <button type="submit" class="hc-btn hc-btn-accent">
+                                <i class="fas fa-plus hc-ico-sm"></i> Add block
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="hc-panel">
+                <div class="hc-panel-h">Quick setup</div>
+                <div class="hc-panel-b">
+                    <p class="hc-help" style="margin-top:0">
+                        Applies the same hours to Monday through Friday. Days already covered are skipped.
+                    </p>
+                    <form asp-action="AddWeekdays" method="post">
+                        <input type="hidden" name="doctorId" value="@doctor?.DoctorId" />
+                        <div class="hc-field-row" style="margin-top:16px">
+                            <div class="hc-field">
+                                <label class="hc-label" for="wdStart">From</label>
+                                <input type="time" id="wdStart" name="startTime" class="hc-input" value="09:00" required />
+                            </div>
+                            <div class="hc-field">
+                                <label class="hc-label" for="wdEnd">To</label>
+                                <input type="time" id="wdEnd" name="endTime" class="hc-input" value="17:00" required />
+                            </div>
+                        </div>
+                        <button type="submit" class="hc-btn hc-btn-line" style="width:100%;justify-content:center">
+                            Apply to Mon&ndash;Fri
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

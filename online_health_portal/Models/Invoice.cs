@@ -1,46 +1,58 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
 
-namespace online_health_portal.Models;
-
-[Table("invoices")]
-public partial class Invoice
+namespace online_health_portal.Models
 {
-    [Key]
-    [Column("invoice_id")]
-    public int InvoiceId { get; set; }
+    /// <summary>
+    /// One bill per appointment. Amount is a SNAPSHOT of the doctor's fee at the
+    /// time of booking — never a live lookup, or last month's invoices would change
+    /// whenever a doctor updates their price.
+    ///
+    /// Table is snake_case, so every column needs an explicit mapping.
+    /// </summary>
+    [Table("invoices")]
+    public class Invoice
+    {
+        [Key]
+        [Column("invoice_id")]
+        public int InvoiceId { get; set; }
 
-    [Column("appointment_id")]
-    public int? AppointmentId { get; set; }
+        [Column("appointment_id")]
+        public int AppointmentId { get; set; }
 
-    [Column("patient_id")]
-    public int? PatientId { get; set; }
+        [Column("patient_id")]
+        public int? PatientId { get; set; }
 
-    [Column("amount", TypeName = "decimal(10, 2)")]
-    public decimal Amount { get; set; }
+        /// Consultation fee before tax.
+        [Column("amount")]
+        public decimal? Amount { get; set; }
 
-    [Column("tax", TypeName = "decimal(10, 2)")]
-    public decimal? Tax { get; set; }
+        [Column("tax")]
+        public decimal? Tax { get; set; }
 
-    [Column("total_amount", TypeName = "decimal(10, 2)")]
-    public decimal TotalAmount { get; set; }
+        /// Stored rather than computed, so the total can never drift from what
+        /// the patient was actually shown at the time.
+        [Column("total_amount")]
+        public decimal? TotalAmount { get; set; }
 
-    [Column("status")]
-    [StringLength(20)]
-    [Unicode(false)]
-    public string? Status { get; set; }
+        /// Unpaid | Paid | Cancelled | Refunded  (varchar(20))
+        [Column("status")]
+        public string? Status { get; set; }
 
-    [Column("generated_at", TypeName = "datetime")]
-    public DateTime? GeneratedAt { get; set; }
+        [Column("generated_at")]
+        public DateTime? GeneratedAt { get; set; }
 
-    [ForeignKey("AppointmentId")]
-    [InverseProperty("Invoices")]
-    public virtual Appointment? Appointment { get; set; }
+        [ForeignKey("AppointmentId")]
+        public virtual Appointment? Appointment { get; set; }
 
-    [ForeignKey("PatientId")]
-    [InverseProperty("Invoices")]
-    public virtual Patient? Patient { get; set; }
+        [ForeignKey("PatientId")]
+        public virtual Patient? Patient { get; set; }
+
+        [NotMapped]
+        public bool IsPaid => string.Equals(Status, "Paid", StringComparison.OrdinalIgnoreCase);
+
+        [NotMapped]
+        public string DisplayStatus => string.IsNullOrWhiteSpace(Status) ? "Unpaid" : Status;
+    }
 }

@@ -1,0 +1,314 @@
+﻿@model IEnumerable<online_health_portal.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var recent = Model?.ToList() ?? new List<online_health_portal.Models.Appointment>();
+    var today = DateOnly.FromDateTime(DateTime.Now);
+}
+
+@* Styling lives in wwwroot/css/hc-design.css — icons use Font Awesome from _Layout *@
+
+<div class="hc-wrap hc-dash">
+
+    <!-- ═══════════ HEAD ═══════════ -->
+    <div class="hc-dash-head">
+        <div>
+            <p class="hc-eyebrow">Administration</p>
+            <h1>Overview</h1>
+        </div>
+        <div class="hc-acts">
+            <span class="hc-dash-date">@DateTime.Now.ToString("dddd dd MMM yyyy")</span>
+            <button type="button" class="hc-btn hc-btn-line hc-btn-sm" onclick="window.print()">
+                <i class="fas fa-print hc-ico-sm"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- ═══════════ STAT TILES ═══════════ -->
+    <div class="hc-tiles">
+        <div class="hc-tile">
+            <div class="hc-tile-top">
+                <span class="t">Doctors</span>
+                <i class="fas fa-user-md ic"></i>
+            </div>
+            <div class="n">@ViewBag.DoctorCount</div>
+        </div>
+        <div class="hc-tile">
+            <div class="hc-tile-top">
+                <span class="t">Patients</span>
+                <i class="fas fa-users ic"></i>
+            </div>
+            <div class="n">@ViewBag.PatientCount</div>
+        </div>
+        <div class="hc-tile">
+            <div class="hc-tile-top">
+                <span class="t">Consultations</span>
+                <i class="fas fa-calendar-check ic"></i>
+            </div>
+            <div class="n">@ViewBag.AppointmentCount</div>
+        </div>
+        @* This counts MedicalRecords awaiting approval — a different number from the
+           account-approval badge in the navbar, so it must not share that wording. *@
+        <div class="hc-tile lead">
+            <div class="hc-tile-top">
+                <span class="t">Records to review</span>
+                <i class="fas fa-exclamation-triangle ic"></i>
+            </div>
+            <div class="n">@ViewBag.PendingRecords</div>
+        </div>
+    </div>
+
+    <!-- ═══════════ CHARTS ═══════════ -->
+    <div class="hc-chart-grid">
+
+        <div class="hc-panel">
+            <div class="hc-panel-h">Consultations per week</div>
+            <div class="hc-chart">
+                <canvas id="weeklyTrendChart" aria-label="Weekly consultation counts" role="img"></canvas>
+            </div>
+        </div>
+
+        <div class="hc-panel">
+            <div class="hc-panel-h">Appointments by status</div>
+            <div class="hc-chart hc-donut">
+                <canvas id="appointmentStatusChart" aria-label="Appointments broken down by status" role="img"></canvas>
+                <div class="hc-donut-mid">
+                    <div class="n" id="statusTotal">&mdash;</div>
+                    <div class="l">Total</div>
+                </div>
+            </div>
+            <div class="hc-legend" id="statusLegend"></div>
+        </div>
+    </div>
+
+    <!-- ═══════════ RECENT ═══════════ -->
+    <div class="hc-panel" style="margin-top:24px">
+        <div class="hc-panel-h with-act">
+            <span>Recent consultations</span>
+            <a asp-controller="Appointments" asp-action="Index" class="hc-back">
+                View all <i class="fas fa-arrow-right hc-ico-sm"></i>
+            </a>
+        </div>
+
+        @if (recent.Count == 0)
+        {
+            <div class="hc-panel-b">
+                <div class="hc-empty" style="padding:52px 20px">
+                    <div class="hc-empty-ico"><i class="fas fa-calendar-check"></i></div>
+                    <h3>No consultations yet</h3>
+                    <p>Once patients start booking, the most recent appointments will be listed here.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="hc-table-wrap">
+                <table class="hc-table">
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in recent)
+                        {
+                            var status = string.IsNullOrWhiteSpace(item.Status) ? "Scheduled" : item.Status;
+                            var tag = "info";
+                            if (status == "Completed") { tag = "ok"; }
+                            else if (status == "Cancelled") { tag = "bad"; }
+                            else if (status == "Pending") { tag = "warn"; }
+
+                            <tr>
+                                <td class="c-strong">@item.Patient?.FirstName @item.Patient?.LastName</td>
+                                <td>Dr. @item.Doctor?.FirstName @item.Doctor?.LastName</td>
+                                <td class="c-date">
+                                    @if (item.AppointmentDate == today)
+                                    {
+                                        <text>Today</text>
+                                    }
+                                    else
+                                    {
+                                        @item.AppointmentDate.ToString("dd MMM yyyy")
+                                    }
+                                </td>
+                                <td><span class="hc-tag @tag">@status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function() {
+            var weeklyLabels = @Html.Raw(ViewBag.WeeklyLabels ?? "[]");
+            var weeklyCounts = @Html.Raw(ViewBag.WeeklyCounts ?? "[]");
+            var statusLabels = @Html.Raw(ViewBag.StatusLabels ?? "[]");
+            var statusCounts = @Html.Raw(ViewBag.StatusCounts ?? "[]");
+
+            var charts = [];
+
+            // Read design tokens so charts follow the theme instead of hardcoding hex
+            function tok(name) {
+                return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            }
+
+            // GroupBy(a => a.Status) can yield a null key, since Status is nullable
+            // and the app treats null as Scheduled everywhere else.
+            function statusName(label) {
+                return (label === null || label === undefined || label === '') ? 'Scheduled' : String(label);
+            }
+
+            // Colour follows the entity, never its position in the array.
+            // Filtering or reordering the data must not repaint the survivors.
+            function statusColor(label) {
+                var s = statusName(label).toLowerCase();
+                if (s.indexOf('complet') > -1) return tok('--c-ok');
+                if (s.indexOf('cancel') > -1 || s.indexOf('reject') > -1) return tok('--c-bad');
+                if (s.indexOf('pend') > -1) return tok('--c-warn');
+                return tok('--c-info');
+            }
+
+            function baseFont() {
+                return getComputedStyle(document.body).fontFamily;
+            }
+
+            function build() {
+                charts.forEach(function(c) { c.destroy(); });
+                charts = [];
+
+                if (typeof Chart === 'undefined') { return; }
+
+                var ink = tok('--ink'), muted = tok('--muted'),
+                    line = tok('--line'), surface = tok('--surface'),
+                    accent = tok('--accent');
+
+                Chart.defaults.font.family = baseFont();
+                Chart.defaults.font.size = 12;
+                Chart.defaults.color = muted;
+
+                // ── Weekly trend: one series, so no legend — the panel title names it
+                var el1 = document.getElementById('weeklyTrendChart');
+                if (el1) {
+                    charts.push(new Chart(el1, {
+                        type: 'line',
+                        data: {
+                            labels: weeklyLabels,
+                            datasets: [{
+                                label: 'Consultations',
+                                data: weeklyCounts,
+                                borderColor: accent,
+                                borderWidth: 2,
+                                tension: 0.32,
+                                fill: true,
+                                backgroundColor: (function() {
+                                    var ctx = el1.getContext('2d');
+                                    var g = ctx.createLinearGradient(0, 0, 0, 300);
+                                    g.addColorStop(0, tok('--accent-glow'));
+                                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                                    return g;
+                                })(),
+                                pointRadius: 4,
+                                pointHoverRadius: 7,
+                                pointBackgroundColor: accent,
+                                pointBorderColor: surface,
+                                pointBorderWidth: 2,
+                                pointHitRadius: 14
+                            }]
+                        },
+                        options: {
+                            maintainAspectRatio: false,
+                            interaction: { mode: 'index', intersect: false },
+                            layout: { padding: { top: 8, right: 8, bottom: 0, left: 0 } },
+                            scales: {
+                                x: { grid: { display: false }, border: { color: line }, ticks: { color: muted } },
+                                y: {
+                                    beginAtZero: true,
+                                    border: { display: false },
+                                    grid: { color: line, drawTicks: false },
+                                    ticks: { color: muted, precision: 0, padding: 10 }
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: ink,
+                                    titleColor: surface,
+                                    bodyColor: surface,
+                                    padding: 11,
+                                    cornerRadius: 8,
+                                    displayColors: false
+                                }
+                            }
+                        }
+                    }));
+                }
+
+                // ── Status donut: reserved status colours, 2px surface gap between segments
+                var el2 = document.getElementById('appointmentStatusChart');
+                if (el2) {
+                    var names = statusLabels.map(statusName);
+                    var colors = statusLabels.map(statusColor);
+                    charts.push(new Chart(el2, {
+                        type: 'doughnut',
+                        data: {
+                            labels: names,
+                            datasets: [{
+                                data: statusCounts,
+                                backgroundColor: colors,
+                                borderColor: surface,
+                                borderWidth: 2,
+                                hoverOffset: 6
+                            }]
+                        },
+                        options: {
+                            maintainAspectRatio: false,
+                            cutout: '68%',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: ink,
+                                    titleColor: surface,
+                                    bodyColor: surface,
+                                    padding: 11,
+                                    cornerRadius: 8
+                                }
+                            }
+                        }
+                    }));
+
+                    // The legend is also the value table — it carries the labels and
+                    // counts, so identity is never colour-alone.
+                    var total = statusCounts.reduce(function(a, b) { return a + (+b || 0); }, 0);
+                    document.getElementById('statusTotal').textContent = total;
+
+                    document.getElementById('statusLegend').innerHTML = names.map(function(lb, i) {
+                        var v = +statusCounts[i] || 0;
+                        var pct = total ? Math.round(v / total * 100) : 0;
+                        return '<div class="hc-legend-item">' +
+                            '<span class="hc-legend-sw" style="background:' + colors[i] + '"></span>' +
+                            '<span>' + lb + '</span>' +
+                            '<span class="hc-legend-val">' + v + '</span>' +
+                            '<span class="hc-legend-pct">' + pct + '%</span>' +
+                            '</div>';
+                    }).join('');
+                }
+            }
+
+            build();
+
+            // Rebuild when the theme toggle stamps data-theme on <html>
+            new MutationObserver(function(muts) {
+                if (muts.some(function(m) { return m.attributeName === 'data-theme'; })) { build(); }
+            }).observe(document.documentElement, { attributes: true });
+        })();
+    </script>
+}

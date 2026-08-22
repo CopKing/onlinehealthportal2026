@@ -11,6 +11,12 @@ builder.Services.AddDbContext<OnlineHealthPortalContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 // ------------------------
 
+// --- ENABLE SESSION - ///
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSession();
+// -------------------------
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -33,5 +39,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+
+app.UseSession();
 
 app.Run();

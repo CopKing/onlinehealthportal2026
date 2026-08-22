@@ -1,0 +1,157 @@
+﻿@model IEnumerable<online_health_portal.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Messages";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var currentUserId = Context.Session.GetInt32("UserId");
+    var userRole = Context.Session.GetString("UserRole");
+
+    var all = Model?.ToList() ?? new List<online_health_portal.Models.Appointment>();
+
+    // Sort by most recent activity, not appointment date — a thread someone replied to
+    // an hour ago belongs above one for an appointment further in the future.
+    var convos = all
+        .OrderByDescending(a => (a.ChatMessages != null && a.ChatMessages.Any())
+            ? a.ChatMessages.Max(m => m.Timestamp)
+            : DateTime.MinValue)
+        .ToList();
+
+    var totalUnread = convos.Sum(a => a.ChatMessages?
+        .Count(m => !m.IsRead && m.SenderId != currentUserId) ?? 0);
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Consultations</p>
+            <h1>Messages</h1>
+            <p>Chat consultations you're part of. Messages are private to you and the clinician.</p>
+        </div>
+    </div>
+</section>
+
+<div class="hc-wrap" style="padding-bottom:80px">
+
+    <div class="hc-toolbar">
+        <span class="hc-count">
+            <b>@convos.Count</b> @(convos.Count == 1 ? "conversation" : "conversations")
+            @if (totalUnread > 0)
+            {
+                <text>&middot; <b>@totalUnread</b> unread</text>
+            }
+        </span>
+    </div>
+
+    @if (convos.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-comments"></i></div>
+            <h3>No conversations yet</h3>
+            @if (userRole == "DOCTOR")
+            {
+                <p>When a patient books a chat consultation with you, the thread will appear here.</p>
+            }
+            else
+            {
+                <p>Book an appointment and choose <strong>Chat</strong> as the consultation type to message a doctor.</p>
+                <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-accent">
+                    Find a doctor <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="hc-panel">
+            <div class="hc-conv-list">
+                @foreach (var item in convos)
+                {
+                    var messages = item.ChatMessages?.OrderBy(m => m.Timestamp).ToList()
+                                   ?? new List<online_health_portal.Models.ChatMessage>();
+                    var last = messages.LastOrDefault();
+                    var unread = messages.Count(m => !m.IsRead && m.SenderId != currentUserId);
+
+                    // Show the counterparty, never yourself. The old view showed the doctor
+                    // to everyone, so a doctor's inbox listed their own name on every row.
+                    string name;
+                    string sub;
+                    if (userRole == "DOCTOR")
+                    {
+                        name = $"{item.Patient?.FirstName} {item.Patient?.LastName}".Trim();
+                        sub = "Patient";
+                    }
+                    else if (userRole == "ADMIN")
+                    {
+                        name = $"{item.Patient?.FirstName} {item.Patient?.LastName}".Trim();
+                        sub = $"with Dr. {item.Doctor?.FirstName} {item.Doctor?.LastName}".Trim();
+                    }
+                    else
+                    {
+                        name = $"Dr. {item.Doctor?.FirstName} {item.Doctor?.LastName}".Trim();
+                        sub = item.Doctor?.Specialization ?? "Consultation";
+                    }
+                    if (string.IsNullOrWhiteSpace(name)) { name = "Unknown"; }
+
+                    var parts = name.Replace("Dr. ", "").Trim().Split(' ',
+                        StringSplitOptions.RemoveEmptyEntries);
+                    var initials = parts.Length >= 2
+                        ? $"{parts[0][0]}{parts[1][0]}".ToUpper()
+                        : (parts.Length == 1 ? parts[0].Substring(0, 1).ToUpper() : "?");
+
+                    // MessageText is nullable — the old view called .Substring on it directly
+                    // and threw a NullReferenceException on any empty message.
+                    var preview = last?.MessageText ?? "";
+                    if (preview.Length > 64) { preview = preview.Substring(0, 64).TrimEnd() + "…"; }
+
+                    string when = "";
+                    if (last != null)
+                    {
+                        var ts = last.Timestamp;
+                        if (ts.Date == DateTime.Today) { when = ts.ToString("HH:mm"); }
+                        else if (ts.Date == DateTime.Today.AddDays(-1)) { when = "Yesterday"; }
+                        else if (ts > DateTime.Now.AddDays(-7)) { when = ts.ToString("ddd"); }
+                        else { when = ts.ToString("dd MMM"); }
+                    }
+
+                    <a class="hc-conv @(unread > 0 ? "unread" : "")"
+                       asp-action="Conversation" asp-route-id="@item.AppointmentId">
+
+                        <span class="hc-conv-av">@initials</span>
+
+                        <span>
+                            <span class="hc-conv-top">
+                                <span class="hc-conv-name">@name</span>
+                                <span class="hc-conv-spec">@sub</span>
+                            </span>
+                            <span class="hc-conv-prev">
+                                @if (last == null)
+                                {
+                                    <span class="none">No messages yet &mdash; start the conversation</span>
+                                }
+                                else
+                                {
+                                    @if (last.SenderId == currentUserId)
+                                    {
+                                        <span class="you">You: </span>
+                                    }
+                                    @preview
+                                }
+                            </span>
+                        </span>
+
+                        <span class="hc-conv-end">
+                            <span class="hc-conv-time">@when</span>
+                            @if (unread > 0)
+                            {
+                                <span class="hc-conv-badge">@unread</span>
+                            }
+                        </span>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+</div>

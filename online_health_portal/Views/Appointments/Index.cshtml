@@ -1,0 +1,198 @@
+﻿@model IEnumerable<online_health_portal.Models.Appointment>
+
+@{
+    ViewData["Title"] = "My Appointments";
+    var userRole = Context.Session.GetString("UserRole");
+    var appts = Model?.ToList() ?? new List<online_health_portal.Models.Appointment>();
+
+    // A patient always sees their own name; a doctor always sees theirs.
+    // Show only the counterparty — admins see both.
+    var showPatient = userRole != "PATIENT";
+    var showDoctor = userRole != "DOCTOR";
+
+    var today = DateOnly.FromDateTime(DateTime.Now);
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap hc-page-head-in">
+        <div>
+            <p class="hc-eyebrow">Schedule</p>
+            <h1>Appointments</h1>
+        </div>
+        @if (userRole != "DOCTOR")
+        {
+            <div>
+                <a asp-action="Create" class="hc-btn hc-btn-accent">
+                    <i class="fas fa-calendar-plus hc-ico-sm"></i> Book appointment
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="hc-wrap" style="padding-bottom:80px">
+
+    <div class="hc-toolbar">
+        <span class="hc-count">
+            <b>@appts.Count</b> @(appts.Count == 1 ? "appointment" : "appointments")
+        </span>
+    </div>
+
+    @if (appts.Count == 0)
+    {
+        <div class="hc-empty">
+            <div class="hc-empty-ico"><i class="fas fa-calendar-plus"></i></div>
+            @if (userRole == "DOCTOR")
+            {
+                <h3>No appointments scheduled</h3>
+                <p>Bookings made by patients will appear here as soon as they're confirmed.</p>
+            }
+            else
+            {
+                <h3>You haven't booked anything yet</h3>
+                <p>Find a specialist and pick a time that suits you &mdash; it takes about two minutes.</p>
+                <a asp-controller="Doctors" asp-action="Index" class="hc-btn hc-btn-accent">
+                    Find a doctor <i class="fas fa-arrow-right hc-ico-sm"></i>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="hc-panel">
+            <div class="hc-table-wrap">
+                <table class="hc-table">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            @if (showPatient)
+                            {
+                                <th>Patient</th>
+                            }
+                            @if (showDoctor)
+                            {
+                                <th>Doctor</th>
+                            }
+                            <th>Prescription</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in appts)
+                        {
+                            var isToday = item.AppointmentDate == today;
+                            var status = string.IsNullOrWhiteSpace(item.Status) ? "Scheduled" : item.Status;
+
+                            var tagClass = "info";
+                            if (status == "Completed") { tagClass = "ok"; }
+                            else if (status == "Cancelled") { tagClass = "bad"; }
+
+                            <tr>
+                                <td class="c-date">
+                                    <strong>@item.StartTime</strong><br />
+                                    @if (isToday)
+                                    {
+                                        <text>Today</text>
+                                    }
+                                    else
+                                    {
+                                        @item.AppointmentDate.ToString("dd MMM yyyy")
+                                    }
+                                </td>
+
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(item.ConsultationType) ? "Consultation" : item.ConsultationType)
+                                </td>
+
+                                <td><span class="hc-tag @tagClass">@status</span></td>
+
+                                @if (showPatient)
+                                {
+                                    <td class="c-strong">@item.Patient?.FirstName @item.Patient?.LastName</td>
+                                }
+                                @if (showDoctor)
+                                {
+                                    <td class="c-strong">Dr. @item.Doctor?.FirstName @item.Doctor?.LastName</td>
+                                }
+
+                                <td>
+                                    @if (status == "Completed")
+                                    {
+                                        var record = item.MedicalRecords?.FirstOrDefault();
+                                        if (record != null && record.Prescriptions != null && record.Prescriptions.Any())
+                                        {
+                                            <a asp-controller="Prescriptions" asp-action="Details"
+                                               asp-route-id="@record.Prescriptions.First().PrescriptionId"
+                                               class="hc-mini">
+                                                <i class="fas fa-prescription"></i> View Rx
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="hc-none">None</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="hc-none">&mdash;</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="hc-acts">
+                                        @if (status == "Completed")
+                                        {
+                                            if (userRole == "PATIENT")
+                                            {
+                                                <a asp-controller="Reviews" asp-action="Create"
+                                                   asp-route-appointmentId="@item.AppointmentId"
+                                                   asp-route-doctorId="@item.DoctorId"
+                                                   class="hc-btn hc-btn-accent hc-btn-sm" title="Rate this doctor">
+                                                    <i class="fas fa-star hc-ico-sm"></i> Rate
+                                                </a>
+                                            }
+                                            <a asp-action="Details" asp-route-id="@item.AppointmentId" class="hc-mini">View</a>
+                                        }
+                                        else
+                                        {
+                                            if (status == "Scheduled")
+                                            {
+                                                if (item.ConsultationType == "Chat")
+                                                {
+                                                    <a asp-controller="Chat" asp-action="Conversation"
+                                                       asp-route-id="@item.AppointmentId"
+                                                       class="hc-btn hc-btn-accent hc-btn-sm" title="Open chat">
+                                                        <i class="fas fa-comments hc-ico-sm"></i> Chat
+                                                    </a>
+                                                }
+                                                else if (!string.IsNullOrEmpty(item.MeetingLink))
+                                                {
+                                                    <a href="@item.MeetingLink" target="_blank" rel="noopener noreferrer"
+                                                       class="hc-btn hc-btn-accent hc-btn-sm" title="Join call">
+                                                        <i class="fas fa-video hc-ico-sm"></i> Join
+                                                    </a>
+                                                }
+                                            }
+
+                                            <a asp-action="Details" asp-route-id="@item.AppointmentId" class="hc-mini">View</a>
+                                            <a asp-action="Edit" asp-route-id="@item.AppointmentId" class="hc-mini">Edit</a>
+
+                                            @if (userRole == "ADMIN")
+                                            {
+                                                <a asp-action="Delete" asp-route-id="@item.AppointmentId" class="hc-mini danger">Delete</a>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

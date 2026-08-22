@@ -21,7 +21,6 @@ C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\scopedcss\Views\Shared\_Layout.cshtml.rz.scp.css
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\scopedcss\bundle\online_health_portal.styles.css
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\scopedcss\projectbundle\online_health_portal.bundle.scp.css
-C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\compressed\i3w7f8u8lb-{0}-b9sayid5wm-b9sayid5wm.gz
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\compressed\c86bno6pbh-{0}-61n19gt1b8-61n19gt1b8.gz
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\compressed\4kkuc9pvj8-{0}-xtxxf3hu2r-xtxxf3hu2r.gz
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\compressed\i1fef6jln5-{0}-bqjiyaj88i-bqjiyaj88i.gz
@@ -337,3 +336,5 @@ C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\bin\Debug\
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Scripting.resources.dll
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Scripting.resources.dll
 C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Scripting.resources.dll
+C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\online_health_portal.sourcelink.json
+C:\Users\ecsha\source\repos\online_health_portal\online_health_portal\obj\Debug\net10.0\compressed\i3w7f8u8lb-{0}-50rx3han8v-50rx3han8v.gz

@@ -1,0 +1,99 @@
+﻿@model online_health_portal.Models.Patient
+
+@{
+    ViewData["Title"] = "Register Patient";
+}
+
+<div class="container mt-4">
+    <h2>Register New Patient</h2>
+    <hr />
+    <div class="row">
+        <div class="col-md-8">
+            <form asp-action="Create">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <!-- Row 1: Names -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="FirstName" class="control-label fw-bold"></label>
+                        <input asp-for="FirstName" class="form-control" placeholder="John" />
+                        <span asp-validation-for="FirstName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="LastName" class="control-label fw-bold"></label>
+                        <input asp-for="LastName" class="form-control" placeholder="Doe" />
+                        <span asp-validation-for="LastName" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Row 2: DOB and Gender -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Dob" class="control-label fw-bold">Date of Birth</label>
+                        <input asp-for="Dob" class="form-control" type="date" />
+                        <span asp-validation-for="Dob" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Gender" class="control-label fw-bold"></label>
+                        <select asp-for="Gender" class="form-control">
+                            <option value="">-- Select Gender --</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span asp-validation-for="Gender" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Row 3: Phone and Blood Group -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Phone" class="control-label fw-bold"></label>
+                        <input asp-for="Phone" class="form-control" placeholder="+1 234 567 890" />
+                        <span asp-validation-for="Phone" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="BloodGroup" class="control-label fw-bold"></label>
+                        <select asp-for="BloodGroup" class="form-control">
+                            <option value="">-- Select --</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                        </select>
+                        <span asp-validation-for="BloodGroup" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Row 4: Address -->
+                <div class="form-group mb-3">
+                    <label asp-for="Address" class="control-label fw-bold"></label>
+                    <textarea asp-for="Address" class="form-control" rows="2" placeholder="123 Main St, City, Country"></textarea>
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+
+                <!-- Row 5: Insurance Details -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="InsuranceProvider" class="control-label fw-bold"></label>
+                        <input asp-for="InsuranceProvider" class="form-control" placeholder="HealthFirst Inc." />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="InsurancePolicyNo" class="control-label fw-bold">Policy Number</label>
+                        <input asp-for="InsurancePolicyNo" class="form-control" placeholder="POL-123456" />
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="form-group mt-3">
+                    <input type="submit" value="Register Patient" class="btn btn-primary" />
+                    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

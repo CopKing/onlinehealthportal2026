@@ -1,0 +1,209 @@
+@model online_health_portal.Models.Invoice
+
+@{
+    ViewData["Title"] = $"Invoice #{Model.InvoiceId}";
+    var role = ViewBag.Role as string ?? "";
+    var isPatient = role != "ADMIN" && role != "DOCTOR";
+
+    var st = Model.DisplayStatus;
+    var isPaid = Model.IsPaid;
+    var isCancelled = string.Equals(st, "Cancelled", StringComparison.OrdinalIgnoreCase);
+
+    var stampClass = isPaid ? "ok" : (isCancelled ? "void" : "due");
+
+    var amount = Model.Amount ?? 0M;
+    var tax = Model.Tax ?? 0M;
+    var total = Model.TotalAmount ?? (amount + tax);
+
+    var doctor = Model.Appointment?.Doctor;
+}
+
+@* Styling lives in wwwroot/css/hc-design.css *@
+
+<section class="hc-page-head">
+    <div class="hc-wrap">
+        <a asp-action="Index" class="hc-back">
+            <i class="fas fa-arrow-left hc-ico-sm"></i> All invoices
+        </a>
+    </div>
+</section>
+
+<div class="hc-wrap hc-form-wrap">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="hc-alert ok"><i class="fas fa-check"></i><span>@TempData["Success"]</span></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="hc-alert bad"><i class="fas fa-circle-exclamation"></i><span>@TempData["Error"]</span></div>
+    }
+
+    <!-- ═══════════ INVOICE DOCUMENT ═══════════ -->
+    <div class="hc-invoice" id="invoiceDoc">
+
+        <div class="hc-inv-head">
+            <div>
+                <div class="hc-inv-brand">
+                    <span class="hc-auth-mark"><i class="fas fa-heartbeat"></i></span>
+                    HealthConnect
+                </div>
+                <p class="hc-inv-org">123 Medical Center Dr, NY &middot; support@@healthconnect.com</p>
+            </div>
+            <div class="hc-inv-no">
+                <div class="k">Invoice</div>
+                <div class="v">#@Model.InvoiceId</div>
+                <span class="hc-stamp @stampClass">@st</span>
+            </div>
+        </div>
+
+        <div class="hc-inv-meta">
+            <div class="hc-inv-block">
+                <div class="k">Billed to</div>
+                <div class="v">@Model.Patient?.FirstName @Model.Patient?.LastName</div>
+                @if (!string.IsNullOrWhiteSpace(Model.Patient?.Phone))
+                {
+                    <div class="s">@Model.Patient.Phone</div>
+                }
+            </div>
+
+            <div class="hc-inv-block">
+                <div class="k">Clinician</div>
+                @if (doctor != null)
+                {
+                    <div class="v">Dr. @doctor.FirstName @doctor.LastName</div>
+                    <div class="s">@doctor.Specialization</div>
+                }
+                else
+                {
+                    <div class="v">&mdash;</div>
+                }
+            </div>
+
+            <div class="hc-inv-block">
+                <div class="k">Issued</div>
+                <div class="v mono">
+                    @(Model.GeneratedAt.HasValue ? Model.GeneratedAt.Value.ToString("dd MMM yyyy") : "—")
+                </div>
+                @if (Model.GeneratedAt.HasValue)
+                {
+                    <div class="s mono">@Model.GeneratedAt.Value.ToString("HH:mm")</div>
+                }
+            </div>
+        </div>
+
+        <!-- ── Line items ── -->
+        <table class="hc-inv-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th class="r">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div class="d">Consultation</div>
+                        <div class="s">
+                            @if (Model.Appointment != null)
+                            {
+                                <text>
+                                    @(string.IsNullOrWhiteSpace(Model.Appointment.ConsultationType) ? "Consultation" : Model.Appointment.ConsultationType)
+                                    &middot; @Model.Appointment.AppointmentDate.ToString("dd MMM yyyy")
+                                    @if (Model.Appointment.StartTime != null)
+                                    {
+                                        <text>at @Model.Appointment.StartTime</text>
+                                    }
+                                </text>
+                            }
+                            else
+                            {
+                                <text>Appointment #@Model.AppointmentId</text>
+                            }
+                        </div>
+                    </td>
+                    <td class="r mono">$@amount.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td><div class="d">Tax</div></td>
+                    <td class="r mono">$@tax.ToString("N2")</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td class="total-k">Total due</td>
+                    <td class="r total-v">$@total.ToString("N2")</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <p class="hc-inv-foot">
+            Generated automatically when the appointment was booked. Fees are fixed at the
+            time of booking and don't change if the clinician later updates their rate.
+        </p>
+    </div>
+
+    <!-- ═══════════ ACTIONS ═══════════ -->
+    <div class="hc-form-actions hc-noprint">
+        <button type="button" class="hc-btn hc-btn-line hc-btn-lg" onclick="window.print()">
+            <i class="fas fa-print hc-ico-sm"></i> Print
+        </button>
+        <a asp-action="Index" class="hc-btn hc-btn-line hc-btn-lg">Back to billing</a>
+    </div>
+
+    @* ── Patient payment ── *@
+    @if (isPatient && !isPaid && !isCancelled)
+    {
+        <div class="hc-panel hc-noprint" style="margin-top:24px">
+            <div class="hc-panel-h">Settle this invoice</div>
+            <div class="hc-panel-b">
+                <p class="hc-help" style="margin-top:0">
+                    Choose how you're paying. No card details are collected here &mdash; card
+                    payments are taken securely at the clinic or by the payment desk.
+                </p>
+
+                <form asp-action="Pay" method="post" style="margin-top:18px">
+                    <input type="hidden" name="id" value="@Model.InvoiceId" />
+
+                    <div class="hc-field">
+                        <label class="hc-label" for="method">Payment method</label>
+                        <select id="method" name="method" class="hc-select">
+                            <option value="Card at clinic">Card at clinic</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Insurance">Insurance</option>
+                            <option value="Bank transfer">Bank transfer</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="hc-btn hc-btn-accent hc-btn-lg">
+                        <i class="fas fa-check hc-ico-sm"></i> Mark as paid &mdash; $@total.ToString("N2")
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    @* ── Admin controls ── *@
+    @if (role == "ADMIN")
+    {
+        <div class="hc-panel hc-noprint" style="margin-top:24px">
+            <div class="hc-panel-h">Front desk</div>
+            <div class="hc-panel-b">
+                <p class="hc-help" style="margin-top:0">Change the status of this invoice.</p>
+                <form asp-action="SetStatus" method="post" style="margin-top:16px">
+                    <input type="hidden" name="id" value="@Model.InvoiceId" />
+                    <div class="hc-field">
+                        <label class="hc-label" for="status">Status</label>
+                        <select id="status" name="status" class="hc-select">
+                            <option value="Unpaid" selected="@(st == "Unpaid")">Unpaid</option>
+                            <option value="Paid" selected="@(st == "Paid")">Paid</option>
+                            <option value="Cancelled" selected="@(st == "Cancelled")">Cancelled</option>
+                            <option value="Refunded" selected="@(st == "Refunded")">Refunded</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="hc-btn hc-btn-line">Update status</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

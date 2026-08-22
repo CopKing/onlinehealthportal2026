@@ -1,0 +1,71 @@
+﻿@model online_health_portal.Models.Appointment
+
+@{
+    ViewData["Title"] = "Appointment Details";
+}
+
+<h1>Appointment Details</h1>
+
+<div>
+    <h4>Appointment</h4>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">
+            Patient Name
+        </dt>
+        <dd class="col-sm-9">
+            @Model.Patient?.FirstName @Model.Patient?.LastName
+        </dd>
+
+        <dt class="col-sm-3">
+            Doctor Name
+        </dt>
+        <dd class="col-sm-9">
+            Dr. @Model.Doctor?.FirstName @Model.Doctor?.LastName
+        </dd>
+
+        <dt class="col-sm-3">
+            @Html.DisplayNameFor(model => model.AppointmentDate)
+        </dt>
+        <dd class="col-sm-9">
+            @Model.AppointmentDate.ToString("dd MMM yyyy")
+        </dd>
+
+        <dt class="col-sm-3">
+            @Html.DisplayNameFor(model => model.StartTime)
+        </dt>
+        <dd class="col-sm-9">
+            @Html.DisplayFor(model => model.StartTime)
+        </dd>
+
+        <dt class="col-sm-3">
+            @Html.DisplayNameFor(model => model.ConsultationType)
+        </dt>
+        <dd class="col-sm-9">
+            @Html.DisplayFor(model => model.ConsultationType)
+        </dd>
+
+        <dt class="col-sm-3">
+            @Html.DisplayNameFor(model => model.Status)
+        </dt>
+        <dd class="col-sm-9">
+            @Html.DisplayFor(model => model.Status)
+        </dd>
+
+        <dt class="col-sm-3">
+            Meeting Link
+        </dt>
+       
+
+        <dt class="col-sm-3">
+            Is Follow-Up?
+        </dt>
+        <dd class="col-sm-9">
+            @(Model.IsFollowUp == true ? "Yes" : "No")
+        </dd>
+    </dl>
+</div>
+<div class="mt-3">
+    <a asp-action="Edit" asp-route-id="@Model?.AppointmentId" class="btn btn-warning">Edit</a> |
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

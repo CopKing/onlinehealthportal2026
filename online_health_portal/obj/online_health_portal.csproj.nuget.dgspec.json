@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\ecsha\\source\\repos\\online_health_portal\\online_health_portal\\online_health_portal.csproj": {}
+    "C:\\Users\\ecsha\\Desktop\\eProject semester 3\\source code\\online_health_portal\\online_health_portal\\online_health_portal.csproj": {}
   },
   "projects": {
-    "C:\\Users\\ecsha\\source\\repos\\online_health_portal\\online_health_portal\\online_health_portal.csproj": {
+    "C:\\Users\\ecsha\\Desktop\\eProject semester 3\\source code\\online_health_portal\\online_health_portal\\online_health_portal.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\ecsha\\source\\repos\\online_health_portal\\online_health_portal\\online_health_portal.csproj",
+        "projectUniqueName": "C:\\Users\\ecsha\\Desktop\\eProject semester 3\\source code\\online_health_portal\\online_health_portal\\online_health_portal.csproj",
         "projectName": "online_health_portal",
-        "projectPath": "C:\\Users\\ecsha\\source\\repos\\online_health_portal\\online_health_portal\\online_health_portal.csproj",
+        "projectPath": "C:\\Users\\ecsha\\Desktop\\eProject semester 3\\source code\\online_health_portal\\online_health_portal\\online_health_portal.csproj",
         "packagesPath": "C:\\Users\\ecsha\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\ecsha\\source\\repos\\online_health_portal\\online_health_portal\\obj\\",
+        "outputPath": "C:\\Users\\ecsha\\Desktop\\eProject semester 3\\source code\\online_health_portal\\online_health_portal\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -30,6 +30,7 @@
         },
         "frameworks": {
           "net10.0": {
+            "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {}
           }
@@ -44,10 +45,11 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.100"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
+          "framework": "net10.0",
           "targetAlias": "net10.0",
           "dependencies": {
             "Microsoft.EntityFrameworkCore.Design": {
@@ -90,7 +92,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.102/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.400/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

@@ -1,57 +1,340 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.EntityFrameworkCore
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@inject online_health_portal.Models.OnlineHealthPortalContext _context
+
+@{
+    var userRole = HttpContextAccessor.HttpContext.Session.GetString("UserRole");
+    var userEmail = HttpContextAccessor.HttpContext.Session.GetString("UserEmail");
+    int pendingCount = 0;
+    int unreadMsgCount = 0;
+
+    if (userRole == "ADMIN")
+    {
+        pendingCount = _context.Users.Count(u => u.Status == "PENDING");
+    }
+
+    if (!string.IsNullOrEmpty(userEmail) && (userRole == "PATIENT" || userRole == "DOCTOR"))
+    {
+        var currentUserId = HttpContextAccessor.HttpContext.Session.GetInt32("UserId");
+        if (currentUserId.HasValue)
+        {
+            if (userRole == "PATIENT")
+            {
+                var patient = _context.Patients.FirstOrDefault(p => p.UserId == currentUserId);
+                if (patient != null)
+                {
+                    unreadMsgCount = _context.ChatMessages
+                        .Count(m => !m.IsRead && m.SenderId != currentUserId && m.Appointment.PatientId == patient.PatientId);
+                }
+            }
+            else if (userRole == "DOCTOR")
+            {
+                var doctor = _context.Doctors.FirstOrDefault(d => d.UserId == currentUserId);
+                if (doctor != null)
+                {
+                    unreadMsgCount = _context.ChatMessages
+                        .Count(m => !m.IsRead && m.SenderId != currentUserId && m.Appointment.DoctorId == doctor.DoctorId);
+                }
+            }
+        }
+    }
+
+    var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
+}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - HealthPortal</title>
+    <title>@ViewData["Title"] - HealthConnect</title>
+
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="~/css/hc-design.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;450;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand text-primary fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
-                    <i class="fas fa-heartbeat me-2"></i>HealthConnect
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg glass-nav">
+        <div class="container">
+            <!-- Logo -->
+            <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                <div class="brand-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">HealthConnect</span>
+                    <span class="brand-tag">Healthcare</span>
+                </div>
+            </a>
+
+            <!-- Mobile Toggler -->
+            <button class="navbar-toggler glass-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavCollapse">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Nav Content -->
+            <div class="collapse navbar-collapse" id="mainNavCollapse">
+                <!-- Center Nav Links -->
+                <ul class="navbar-nav mx-auto">
+                    @if (userRole == "ADMIN")
+                    {
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link-glass @(currentController == "Admin" && currentAction == "Index" ? "active" : "")"
+                               asp-controller="Admin" asp-action="Index">Dashboard</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Doctors" asp-action="Index">Find Doctors</a>
+                            <a class="nav-link-glass @(currentController == "Admin" && currentAction == "PendingUsers" ? "active" : "")"
+                               asp-controller="Admin" asp-action="PendingUsers">
+                                Approvals
+                                @if (pendingCount > 0)
+                                {
+                                    <span class="nav-badge">@pendingCount</span>
+                                }
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">About Us</a>
+                            <a class="nav-link-glass @(currentController == "Admin" && currentAction == "Records" ? "active" : "")"
+                               asp-controller="Admin" asp-action="Records">Records</a>
                         </li>
-                    </ul>
-                    <!-- Login/Register Buttons (Static for now) -->
-                    <div class="d-flex">
-                        <a class="btn btn-outline-primary me-2" href="#">Login</a>
-                        <a class="btn btn-primary" href="#">Register</a>
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Invoices" ? "active" : "")"
+                               asp-controller="Invoices" asp-action="Index">Billing</a>
+                        </li>
+                    }
+                    else if (userRole == "DOCTOR")
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "DoctorDashboard" ? "active" : "")"
+                               asp-controller="DoctorDashboard" asp-action="Index">Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Appointments" ? "active" : "")"
+                               asp-controller="Appointments" asp-action="Index">Appointments</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Schedules" ? "active" : "")"
+                               asp-controller="Schedules" asp-action="Index">My hours</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Invoices" ? "active" : "")"
+                               asp-controller="Invoices" asp-action="Index">Earnings</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Chat" ? "active" : "")"
+                               asp-controller="Chat" asp-action="Index">
+                                <i class="fas fa-comments"></i> Messages
+                                @if (unreadMsgCount > 0)
+                                {
+                                    <span class="nav-badge">@unreadMsgCount</span>
+                                }
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Doctors" ? "active" : "")"
+                               asp-controller="Doctors" asp-action="Index">Doctors</a>
+                        </li>
+                    }
+                    else
+                    {
+                        // Patient or Guest
+                        if (!string.IsNullOrEmpty(userEmail))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "PatientDashboard" ? "active" : "")"
+                                   asp-controller="PatientDashboard" asp-action="Index">Dashboard</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "Home" ? "active" : "")"
+                                   asp-controller="Home" asp-action="Index">Home</a>
+                            </li>
+                        }
+
+                        <li class="nav-item">
+                            <a class="nav-link-glass @(currentController == "Doctors" ? "active" : "")"
+                               asp-controller="Doctors" asp-action="Index">Find Doctors</a>
+                        </li>
+
+                        if (!string.IsNullOrEmpty(userEmail))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "Appointments" ? "active" : "")"
+                                   asp-controller="Appointments" asp-action="Index">My Appointments</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "Chat" ? "active" : "")"
+                                   asp-controller="Chat" asp-action="Index">
+                                    <i class="fas fa-comments"></i> Messages
+                                    @if (unreadMsgCount > 0)
+                                    {
+                                        <span class="nav-badge">@unreadMsgCount</span>
+                                    }
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "AiDiagnostics" ? "active" : "")"
+                                   asp-controller="AiDiagnostics" asp-action="CheckSymptoms">AI Checkup</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "PatientDocuments" ? "active" : "")"
+                                   asp-controller="PatientDocuments" asp-action="Index">Medical Records</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link-glass @(currentController == "Invoices" ? "active" : "")"
+                                   asp-controller="Invoices" asp-action="Index">Billing</a>
+                            </li>
+                        }
+                    }
+                </ul>
+
+                <!-- Right Actions -->
+                <div class="nav-right">
+                    <!-- Dark Mode Toggle -->
+                    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+                        <i class="fas fa-sun sun-icon"></i>
+                        <i class="fas fa-moon moon-icon"></i>
+                    </button>
+
+                    @if (!string.IsNullOrEmpty(userEmail))
+                    {
+                        <div class="nav-user dropdown">
+                            <button class="user-menu-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                                <div class="user-avatar">
+                                    @(userEmail.Length > 0 ? userEmail[0].ToString().ToUpper() : "U")
+                                </div>
+                                <span class="d-none d-lg-inline">@userEmail</span>
+                                <i class="fas fa-chevron-down d-none d-lg-inline"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                        <i class="fas fa-user me-2"></i>My Profile
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Appointments" asp-action="Appointments">
+                                        <i class="fas fa-calendar me-2"></i>My Appointments
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <a class="dropdown-item text-danger" asp-controller="Account" asp-action="Logout">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="btn btn-login" asp-controller="Account" asp-action="Login">Sign In</a>
+                        <a class="btn btn-register" asp-controller="Account" asp-action="Register">Get Started</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer-custom">
+        <div class="footer-top">
+            <div class="container">
+                <div class="row g-5">
+                    <div class="col-lg-4 col-md-6">
+                        <div class="footer-brand">
+                            <div class="brand-icon">
+                                <i class="fas fa-heartbeat"></i>
+                            </div>
+                            <div>
+                                <h4>HealthConnect</h4>
+                                <p>Your trusted partner in digital healthcare. Connecting patients with world-class medical professionals.</p>
+                            </div>
+                        </div>
+                        <div class="footer-social">
+                            <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                            <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                            <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <h5>Services</h5>
+                        <ul class="footer-links">
+                            <li><a asp-controller="Doctors" asp-action="Index">Find Doctors</a></li>
+                            <li><a asp-controller="Appointments" asp-action="Index">Book Appointment</a></li>
+                            <li><a asp-controller="AiDiagnostics" asp-action="CheckSymptoms">AI Symptom Checker</a></li>
+                            <li><a href="#">Video Consultation</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <h5>Company</h5>
+                        <ul class="footer-links">
+                            <li><a href="#">About Us</a></li>
+                            <li><a href="#">Our Doctors</a></li>
+                            <li><a href="#">Careers</a></li>
+                            <li><a href="#">Contact</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <h5>Support</h5>
+                        <ul class="footer-links">
+                            <li><a href="#">Help Center</a></li>
+                            <li><a href="#">Privacy Policy</a></li>
+                            <li><a href="#">Terms of Service</a></li>
+                            <li><a href="#">Accessibility</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <h5>Contact</h5>
+                        <ul class="footer-contact">
+                            <li><i class="fas fa-phone-alt"></i> 1-800-HEALTH</li>
+                            <li><i class="fas fa-envelope"></i> support@healthconnect.com</li>
+                            <li><i class="fas fa-map-marker-alt"></i> 123 Medical Center Dr, NY</li>
+                        </ul>
                     </div>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container text-center py-3">
-            &copy; 2024 - HealthConnect Portal | <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <div class="footer-bottom-inner">
+                    <p>&copy; @DateTime.Now.Year HealthConnect. All rights reserved.</p>
+                    <div class="footer-bottom-links">
+                        <a href="#">Privacy</a>
+                        <a href="#">Terms</a>
+                        <a href="#">Cookies</a>
+                    </div>
+                </div>
+            </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
